@@ -1,34 +1,18 @@
-import { useEffect, useState } from "react";
 import { ChessDataService } from "../lib/data/chessDataService";
 import type { ChessGame } from "../Types/index";
+import { useAsyncResource } from "./useAsyncResource";
+
+const NO_GAMES: ChessGame[] = [];
+const loadGames = (username: string) => ChessDataService.fetchChessGames(username);
+const isUserNotFound = (err: unknown) => err instanceof Error && err.message === 'USER_NOT_FOUND';
 
 export function useChessGames(username: string | undefined) {
-  const [games, setGames] = useState<ChessGame[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [userNotFound, setUserNotFound] = useState(false);
+  const { value, error, loading } = useAsyncResource(username, loadGames);
 
-  useEffect(() => {
-    if (!username) return;
-    
-    setLoading(true);
-    setError(null);
-    setUserNotFound(false);
-    
-    ChessDataService.fetchChessGames(username)
-      .then(setGames)
-      .catch((err) => {
-        if (err instanceof Error && err.message === 'USER_NOT_FOUND') {
-          setUserNotFound(true);
-        } else {
-          setError("Failed to fetch chess games.");
-        }
-        setGames([]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [username]);
-
-  return { games, loading, error, userNotFound };
+  return {
+    games: value ?? NO_GAMES,
+    loading,
+    error: error && !isUserNotFound(error) ? "Failed to fetch chess games." : null,
+    userNotFound: isUserNotFound(error),
+  };
 }

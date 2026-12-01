@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
 
+// Use document.documentElement.clientWidth for viewport width
+const viewportIsMobile = (breakpoint: number) =>
+  (document.documentElement.clientWidth || window.innerWidth) < breakpoint;
+
 export function useIsMobile(breakpoint: number = 768): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(false);
+  // Measure synchronously so the first render already uses the right layout.
+  const [isMobile, setIsMobile] = useState<boolean>(() => viewportIsMobile(breakpoint));
 
   useEffect(() => {
-    const checkIsMobile = () => {
-      // Use document.documentElement.clientWidth for viewport width
-      const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
-      setIsMobile(viewportWidth < breakpoint);
-    };
+    const checkIsMobile = () => setIsMobile(viewportIsMobile(breakpoint));
 
     checkIsMobile();
 

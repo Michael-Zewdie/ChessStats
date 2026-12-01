@@ -1,39 +1,37 @@
-import type { ChessProfile, ChessProfileStats } from '../../Types/index';
+import type { ChessProfile, ChessProfileStats, rawChessProfile } from '../../Types/index';
 import { toChessProfile, toChessProfileStats } from '../utils/profileHelpers';
+import { CHESS_COM_API, getJson } from '../api/chessComApi';
 
 export class ProfileService {
-  private static readonly BASE_URL = 'https://api.chess.com/pub/player';
+  private static readonly BASE_URL = `${CHESS_COM_API}/player`;
 
   static async fetchUserProfile(username: string): Promise<ChessProfile | null> {
     try {
-      const res = await fetch(`${this.BASE_URL}/${username}`);
+      const res = await getJson(`${this.BASE_URL}/${username}`);
       if (!res.ok) {
         return null;
       }
-      const raw = await res.json();
-      return toChessProfile(raw);
+      return toChessProfile(res.data as rawChessProfile);
     } catch {
       return null;
     }
   }
 
   static async fetchUserStats(username: string): Promise<ChessProfileStats> {
-    const res = await fetch(`${this.BASE_URL}/${username}/stats`);
+    const res = await getJson(`${this.BASE_URL}/${username}/stats`);
     if (!res.ok) {
       throw new Error(`Failed to fetch stats for ${username}: ${res.status}`);
     }
-    const json = await res.json();
-    return toChessProfileStats(json);
+    return toChessProfileStats(res.data as ChessProfileStats);
   }
 
   static async fetchCountryInfo(countryUrl: string): Promise<string> {
     try {
-      const res = await fetch(countryUrl);
+      const res = await getJson(countryUrl);
       if (!res.ok) {
         throw new Error(`Failed to fetch country info: ${res.status}`);
       }
-      const data = await res.json();
-      return data.name;
+      return (res.data as { name: string }).name;
     } catch {
       return '';
     }

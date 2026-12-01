@@ -35,6 +35,8 @@ src/
 │   └── AdvancedStats/   # Advanced statistical visualizations
 ├── hooks/               # Custom React hooks (useChessGames, useChessProfile, etc.)
 ├── lib/                 # Core business logic
+│   ├── api/            # Chess.com API access (request sharing, retries, concurrency limit)
+│   ├── cache/          # IndexedDB cache of finished monthly archives
 │   ├── data/           # Data access layer (chessDataService)
 │   ├── services/       # API services and data processing
 │   │   └── AdvancedStats/   # Statistical analysis services
@@ -51,7 +53,8 @@ src/
 #### 1. Data Acquisition Layer
 - **Username Validation**: Real-time validation against Chess.com's player database
 - **Parallel Data Fetching**: Simultaneous retrieval of player profile, statistics, and game archives
-- **Data Caching**: Optimized data fetching to minimize redundant API calls
+- **Request Sharing**: Each endpoint is requested once per page view, however many components need it; 429 (rate limit) responses are retried with backoff
+- **Data Caching**: Finished months are cached in the browser (IndexedDB), so repeat visits only download recent months
 
 #### 2. Data Processing Pipeline
 ```
@@ -76,7 +79,8 @@ Raw Chess.com API Data → Normalization → Statistical Analysis → Chart Data
 
 **GameService**: Specialized game data processor
 - Handles Chess.com game archive API endpoints
-- Processes large datasets (10,000+ games) efficiently
+- Downloads at most 8 months at a time and reuses cached finished months
+- Processes each month as it arrives, so large histories (10,000+ games) never sit in memory as raw PGNs
 - Transforms raw game data into standardized format
 
 **ProfileService**: User profile and statistics manager

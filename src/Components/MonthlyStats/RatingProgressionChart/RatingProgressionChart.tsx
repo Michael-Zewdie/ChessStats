@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -156,12 +157,15 @@ export function RatingProgressionChart({
   totalGames
 }: Omit<RatingProgressionChartProps, 'height'>) {
 
-  const chartData = groupGamesByInterval(games);
-  
-
-  const { min, max } = getRatingBounds(chartData);
+  const chartData = useMemo(() => groupGamesByInterval(games), [games]);
+  const { min, max } = useMemo(() => getRatingBounds(chartData), [chartData]);
   const finalLineColor = lineColor || getLineColor(chartData);
-  
+  const lastGameTime = useMemo(
+    // A loop rather than Math.max(...spread), which overflows the stack on very large histories.
+    () => games.reduce((latest, g) => Math.max(latest, new Date(g.date).getTime()), -Infinity),
+    [games]
+  );
+
 
   return (
     <div style={{ backgroundColor: 'transparent', width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -198,7 +202,7 @@ export function RatingProgressionChart({
             }}>
               You have played {totalGames.toLocaleString()} total games{firstGameDate ? (() => {
                 const firstDate = new Date(firstGameDate);
-                const lastDate = new Date(Math.max(...games.map(g => new Date(g.date).getTime())));
+                const lastDate = new Date(lastGameTime);
                 const daysDiff = Math.max(1, Math.ceil((lastDate.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24)));
                 const gamesPerDay = Math.round((totalGames / daysDiff) * 100) / 100;
                 return `, that is ${gamesPerDay} games per day!`;

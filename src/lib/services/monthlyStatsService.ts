@@ -1,30 +1,19 @@
-import { GameService } from './gameService';
 import type { GameData } from '../../Components/MonthlyStats/RatingProgressionChart/RatingProgressionChart';
 import type { ChessGame } from '../../Types/index';
 
 export class monthlyStatsService {
-  static async fetchChartData(username: string): Promise<Record<string, GameData[]>> {
-    const games = await GameService.fetchChessGames(username);
-    return games?.length ? this.convertGamesToChartData(games) : {};
-  }
-
-  private static convertGamesToChartData(games: ChessGame[]): Record<string, GameData[]> {
+  /** Rating points per time class. Expects games sorted oldest first, as GameService returns them. */
+  static toChartData(games: ChessGame[]): Record<string, GameData[]> {
     const chartData: Record<string, GameData[]> = {};
-    
-    games
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .forEach(game => {
-        if (!chartData[game.time_class]) {
-          chartData[game.time_class] = [];
-        }
-        
-        chartData[game.time_class].push({
-          date: game.date.split('T')[0],
-          rating: game.userRating,
-          time_class: game.time_class
-        });
+
+    for (const game of games) {
+      (chartData[game.time_class] ??= []).push({
+        date: game.date.split('T')[0],
+        rating: game.userRating,
+        time_class: game.time_class
       });
-    
+    }
+
     return chartData;
   }
 

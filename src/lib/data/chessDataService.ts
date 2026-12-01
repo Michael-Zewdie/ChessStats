@@ -2,7 +2,6 @@ import type { ChessProfile, ChessProfileStats, ChessGame } from '../../Types/ind
 
 import { ProfileService } from '../services/profileService';
 import { GameService } from '../services/gameService';
-import { monthlyStatsService } from '../services/monthlyStatsService';
 
 export class ChessDataService {
   static async fetchUserProfile(username: string): Promise<ChessProfile | null> {
@@ -19,9 +18,5 @@ export class ChessDataService {
 
   static async fetchChessGames(username: string): Promise<ChessGame[]> {
     return GameService.fetchChessGames(username);
-  }
-
-  static async fetchMonthlyStats(username: string) {
-    return monthlyStatsService.fetchChartData(username);
   }
 }

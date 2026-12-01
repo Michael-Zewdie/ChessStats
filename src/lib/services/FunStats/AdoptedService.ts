@@ -14,6 +14,9 @@ export interface AdoptedStats {
   totalParents: number;
 }
 
+// Child and Parent tiles both need these stats for the same games array; compute once.
+const statsByGames = new WeakMap<ChessGame[], AdoptedStats>();
+
 export class AdoptedService {
   private static groupGamesByOpponentAndTimeClass(games: ChessGame[]): Record<string, ChessGame[]> {
     const grouped: Record<string, ChessGame[]> = {};
@@ -107,6 +110,14 @@ export class AdoptedService {
   }
 
   static calculate(games: ChessGame[]): AdoptedStats {
+    const cached = games && statsByGames.get(games);
+    if (cached) return cached;
+    const stats = this.computeStats(games);
+    if (games) statsByGames.set(games, stats);
+    return stats;
+  }
+
+  private static computeStats(games: ChessGame[]): AdoptedStats {
     if (!games || games.length === 0) {
       return {
         children: [],

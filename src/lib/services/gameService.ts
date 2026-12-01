@@ -1,19 +1,30 @@
 import type { ChessGame, ChessComGameRaw } from '../../Types/index';
+import { CHESS_COM_API, fetchWithRetry, getJson, mapWithConcurrency } from '../api/chessComApi';
+import { isArchiveFinal, readCachedMonths, writeCachedMonths, type CachedMonths } from '../cache/archiveCache';
+
+const MAX_PARALLEL_MONTH_REQUESTS = 8;
+const RESULT_TTL_MS = 5 * 60 * 1000;
+
+interface LoadResult {
+  games: ChessGame[];
+  /** False when some archive could not be downloaded, so the result shouldn't be reused. */
+  complete: boolean;
+}
 
 export class GameService {
-  private static readonly BASE_URL = 'https://api.chess.com/pub/player';
+  private static readonly BASE_URL = `${CHESS_COM_API}/player`;
+  private static readonly results = new Map<string, { expires: number; promise: Promise<ChessGame[]> }>();
 
   static async fetchGameArchives(username: string): Promise<string[]> {
     try {
-      const archivesRes = await fetch(`${this.BASE_URL}/${username}/games/archives`);
-      if (archivesRes.status === 404) {
+      const res = await getJson(`${this.BASE_URL}/${username}/games/archives`);
+      if (res.status === 404) {
         throw new Error('USER_NOT_FOUND');
       }
-      if (!archivesRes.ok) {
-        throw new Error(`Failed to fetch archives for ${username}: ${archivesRes.status}`);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch archives for ${username}: ${res.status}`);
       }
-      const { archives } = (await archivesRes.json()) as { archives: string[] };
-      return archives;
+      return (res.data as { archives: string[] }).archives;
     } catch (error) {
       if (error instanceof Error && error.message === 'USER_NOT_FOUND') {
         throw error;
@@ -24,7 +35,7 @@ export class GameService {
 
   static async fetchMonthlyGames(archiveUrl: string): Promise<ChessComGameRaw[] | null> {
     try {
-      const res = await fetch(archiveUrl);
+      const res = await fetchWithRetry(archiveUrl);
       if (!res.ok) return null;
       const data = (await res.json()) as { games: ChessComGameRaw[] };
       return data.games || [];
@@ -33,63 +44,102 @@ export class GameService {
     }
   }
 
-  static async fetchChessGames(username: string): Promise<ChessGame[]> {
+  /** Converts one archive's raw games into the user's perspective, dropping variants and unusable games. */
+  static toChessGames(rawGames: ChessComGameRaw[], userLc: string, now: number): ChessGame[] {
+    const games: ChessGame[] = [];
+    for (const game of rawGames) {
+      if ((game.rules ?? 'chess') !== 'chess') continue;
+
+      const youAreWhite = game.white?.username?.toLowerCase() === userLc;
+      const userColor = youAreWhite ? 'white' : 'black';
+      const user = youAreWhite ? game.white : game.black;
+      const opponent = youAreWhite ? game.black : game.white;
+
+      if (!user || !opponent || !user.rating || !opponent.rating || !game.end_time) continue;
+
+      const endTimeMs = game.end_time * 1000;
+      if (Number.isNaN(endTimeMs) || endTimeMs <= 0 || endTimeMs > now) continue;
+
+      const userResult = userColor === 'white' ? game.white.result : game.black.result;
+      const oppResult = userColor === 'white' ? game.black.result : game.white.result;
+      const result: 'win' | 'loss' | 'draw' = userResult === 'win' ? 'win' : (oppResult === 'win' ? 'loss' : 'draw');
+
+      games.push({
+        opponent: opponent.username,
+        result,
+        userRating: user.rating,
+        opponentRating: opponent.rating,
+        date: new Date(endTimeMs).toISOString(),
+        time_class: game.time_class,
+        gameUrl: game.url,
+      });
+    }
+    return games;
+  }
+
+  /**
+   * All of the user's standard-chess games, oldest first. Never rejects: failures give [].
+   * Concurrent and repeated calls for the same username share one download.
+   */
+  static fetchChessGames(username: string): Promise<ChessGame[]> {
+    const hit = this.results.get(username);
+    if (hit && hit.expires > Date.now()) return hit.promise;
+
+    const load = this.loadChessGames(username);
+    const promise = load.then((r) => r.games);
+    const entry = { expires: Infinity, promise };
+    this.results.set(username, entry);
+    load.then((r) => {
+      if (r.complete) entry.expires = Date.now() + RESULT_TTL_MS;
+      else if (this.results.get(username) === entry) this.results.delete(username);
+    });
+    return promise;
+  }
+
+  private static async loadChessGames(username: string): Promise<LoadResult> {
     const userLc = username.toLowerCase();
+    const now = Date.now();
 
     try {
-      const archives = await this.fetchGameArchives(username);
+      const [archives, cached] = await Promise.all([
+        this.fetchGameArchives(username),
+        readCachedMonths(userLc, now),
+      ]);
 
-      const monthlyPayloads = await Promise.all(
-        archives.map((url) => this.fetchMonthlyGames(url))
-      );
+      const isCached = (url: string) => !!cached[url] && isArchiveFinal(url, now);
+      const toDownload = archives.filter((url) => !isCached(url));
 
-      const allGames: ChessComGameRaw[] = monthlyPayloads
-        .filter(Boolean)
-        .flatMap((games) => games as ChessComGameRaw[]);
+      let complete = archives.length > 0;
+      const downloaded = new Map<string, ChessGame[]>();
+      await mapWithConcurrency(toDownload, MAX_PARALLEL_MONTH_REQUESTS, async (url) => {
+        const raw = await this.fetchMonthlyGames(url);
+        if (raw) downloaded.set(url, this.toChessGames(raw, userLc, now));
+        else complete = false;
+      });
 
-      const standardGames: ChessComGameRaw[] = allGames.filter(
-        (game) => (game.rules ?? 'chess') === 'chess'
-      );
+      // Remember every finished month we now hold, and drop months no longer listed.
+      const toCache: CachedMonths = {};
+      let cacheChanged = false;
+      for (const url of archives) {
+        if (isCached(url)) {
+          toCache[url] = cached[url];
+        } else if (downloaded.has(url) && isArchiveFinal(url, now)) {
+          toCache[url] = { fetchedAt: now, games: downloaded.get(url)! };
+          cacheChanged = true;
+        }
+      }
+      if (cacheChanged || Object.keys(toCache).length !== Object.keys(cached).length) {
+        void writeCachedMonths(userLc, toCache, now);
+      }
 
-      const now = Date.now();
+      // Same order as before: archive order, then a stable sort by date.
+      const chessGames = archives
+        .flatMap((url) => (isCached(url) ? cached[url].games : downloaded.get(url) ?? []))
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-      const validGames = standardGames
-        .map((game) => {
-          const youAreWhite = game.white?.username?.toLowerCase() === userLc;
-          const userColor = youAreWhite ? 'white' : 'black';
-          const user = youAreWhite ? game.white : game.black;
-          const opponent = youAreWhite ? game.black : game.white;
-
-          if (!user || !opponent || !user.rating || !opponent.rating || !game.end_time) {
-            return null;
-          }
-
-          const endTimeMs = game.end_time * 1000;
-          if (Number.isNaN(endTimeMs) || endTimeMs <= 0 || endTimeMs > now) {
-            return null;
-          }
-
-          const userResult = userColor === 'white' ? game.white.result : game.black.result;
-          const oppResult = userColor === 'white' ? game.black.result : game.white.result;
-          const result: 'win' | 'loss' | 'draw' = userResult === 'win' ? 'win' : (oppResult === 'win' ? 'loss' : 'draw');
-
-          return {
-            opponent: opponent.username,
-            result,
-            userRating: user.rating,
-            opponentRating: opponent.rating,
-            date: new Date(endTimeMs).toISOString(),
-            time_class: game.time_class,
-            gameUrl: game.url
-          } as ChessGame;
-        })
-        .filter((game): game is ChessGame => game !== null);
-
-      const chessGames = validGames.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-      return chessGames;
+      return { games: chessGames, complete };
     } catch {
-      return [];
+      return { games: [], complete: false };
     }
   }
 }

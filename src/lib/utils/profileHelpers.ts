@@ -2,24 +2,21 @@ import type { ChessProfile, rawChessProfile, ChessProfileStats } from '../../Typ
 
 type ModeStats = NonNullable<ChessProfileStats['chess_blitz']>;
 
-export function normalizeBestRating(control: ModeStats | undefined): void {
-  if (!control) return;
+// Returns a copy rather than mutating: API responses are shared between callers.
+export function normalizeBestRating(control: ModeStats | undefined): ModeStats | undefined {
+  if (!control) return control;
   if (!control.best || control.best.rating === 100 || control.best.rating < control.last.rating) {
-    control.best = { ...control.last };
+    return { ...control, best: { ...control.last } };
   }
+  return control;
 }
 
 export function toChessProfileStats(raw: ChessProfileStats): ChessProfileStats {
-  normalizeBestRating(raw.chess_daily);
-  normalizeBestRating(raw.chess_rapid);
-  normalizeBestRating(raw.chess_bullet);
-  normalizeBestRating(raw.chess_blitz);
-
   return {
-    chess_daily: raw.chess_daily,
-    chess_rapid: raw.chess_rapid,
-    chess_bullet: raw.chess_bullet,
-    chess_blitz: raw.chess_blitz,
+    chess_daily: normalizeBestRating(raw.chess_daily),
+    chess_rapid: normalizeBestRating(raw.chess_rapid),
+    chess_bullet: normalizeBestRating(raw.chess_bullet),
+    chess_blitz: normalizeBestRating(raw.chess_blitz),
     tactics: raw.tactics,
     puzzle_rush: raw.puzzle_rush,
   };

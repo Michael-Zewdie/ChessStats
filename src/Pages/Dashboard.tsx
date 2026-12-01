@@ -40,42 +40,9 @@ export default function Dashboard() {
         }
     }, [username]);
 
-    // Wait for games to load before making decisions
-    if (gamesLoading) {
-        if (isMobile) {
-            return <ChessStatsBoxUI username={username} games={games} />;
-        }
-
-        return (
-            <div className="responsive-dashboard">
-                <div className="stats-grid">
-                    <div className="monthly-stats">
-                        <MonthlyStatsUI username={username} />
-                    </div>
-                    <div className="bottom-section">
-                        <div className="basic-stats">
-                            <BasicStatsUI username={username} games={games} gamesLoading={gamesLoading} />
-                        </div>
-                        <div className="chess-stats">
-                            <ChessStatsBoxUI username={username} games={games} gamesLoading={gamesLoading} />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-    
-    // If games have loaded but user doesn't have enough games in any time_class, show fallback
-    if (games && games.length > 0 && !hasEnoughGamesInAnyTimeClass(games)) {
-        return <ErrorPage 
-            username={username}
-            message="Not Enough Games"
-            suggestion="Sorry, you haven't played enough games to generate statistics. Play more games to unlock your chess insights and fun facts!"
-        />;
-    }
-    
-    // If no games at all (empty array), show fallback
-    if (games && games.length === 0) {
+    // Once games have loaded, users without enough games in any time_class get a fallback
+    // (this also covers an empty games array).
+    if (!gamesLoading && !hasEnoughGamesInAnyTimeClass(games)) {
         return <ErrorPage 
             username={username}
             message="Not Enough Games"
@@ -83,6 +50,7 @@ export default function Dashboard() {
         />;
     }
 
+    // While games load, each section renders its own skeleton.
     if (isMobile) {
         return <ChessStatsBoxUI username={username} games={games} gamesLoading={gamesLoading} />;
     }
@@ -91,7 +59,7 @@ export default function Dashboard() {
         <div className="responsive-dashboard">
             <div className="stats-grid">
                 <div className="monthly-stats">
-                    <MonthlyStatsUI username={username} />
+                    <MonthlyStatsUI username={username} games={games} gamesLoading={gamesLoading} />
                 </div>
                 <div className="bottom-section">
                     <div className="basic-stats">
