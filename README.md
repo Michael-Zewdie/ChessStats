@@ -24,6 +24,10 @@ ChessStats is a web application for visualizing and analyzing Chess.com player s
 - **👶 Child**: Players you've "adopted" by winning 10+ consecutive games in a specific rating class (e.g rapid)
 - **👨‍👧‍👦 Parent**: Players who have "adopted" you
 
+### 🎁 Wrapped & Win Chain
+- **Year in review** (`/profile/{username}/wrapped`): games played, record, rating change, nemesis, victim, rival, best win, streaks and more for the current year, as a 1080×1350 card you can share or download as a PNG
+- **🔗 Win chain to a GM**: "you beat A, who beat B, who beat GM C". Found on demand by following your best wins upward through other players' recent games (typically 2-5 hops, 10-30 seconds); the result is remembered and shown on the card
+
 ### Project Structure
 
 ```
@@ -39,7 +43,9 @@ src/
 │   ├── cache/          # IndexedDB cache of finished monthly archives
 │   ├── data/           # Data access layer (chessDataService)
 │   ├── services/       # API services and data processing
-│   │   └── AdvancedStats/   # Statistical analysis services
+│   │   ├── AdvancedStats/   # Statistical analysis services
+│   │   ├── WrappedService.ts    # Year-in-review numbers
+│   │   └── WinChainService.ts   # Win chain to a GM search
 │   └── utils/          # Utility functions and helpers
 ├── Pages/              # Page components (Dashboard, ErrorPage, etc.)
 ├── Types/              # Consolidated TypeScript type definitions

@@ -12,9 +12,9 @@ const RETRY_DELAYS_MS = [500, 1000, 2000];
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** fetch() that retries when Chess.com rate-limits the request. */
-export async function fetchWithRetry(url: string): Promise<Response> {
+export async function fetchWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal });
     if (res.status !== 429 || attempt >= RETRY_DELAYS_MS.length) return res;
     await sleep(RETRY_DELAYS_MS[attempt]);
   }

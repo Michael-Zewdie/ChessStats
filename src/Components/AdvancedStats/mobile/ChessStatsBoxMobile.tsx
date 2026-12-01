@@ -11,6 +11,8 @@ import VictimBox from '../StatBoxes/VictimBox';
 import type { ChessGame } from '../types';
 import styles from '../styles/ChessStatsBoxMobile.module.css';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { WrappedService } from '../../../lib/services/WrappedService';
 import ChessStatsBoxMobileSkeleton from './ChessStatsBoxMobileSkeleton';
 import { FeedbackButtonMobile } from '../../Feedback/FeedbackButtonMobile';
 import { FeedbackModal } from '../../Feedback/FeedbackModal';
@@ -19,9 +21,10 @@ import { submitFeedback } from '../../../lib/services/feedbackService';
 interface ChessStatsBoxMobileProps {
   games: ChessGame[];
   currentRating: number;
+  username?: string;
 }
 
-export default function ChessStatsBoxMobile({ games }: ChessStatsBoxMobileProps) {
+export default function ChessStatsBoxMobile({ games, username }: ChessStatsBoxMobileProps) {
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
   // Show skeleton if games array is empty or undefined
@@ -48,6 +51,14 @@ export default function ChessStatsBoxMobile({ games }: ChessStatsBoxMobileProps)
         <ParentBox games={games} />
       </div>
       
+      {username && (
+        <div className={styles.feedbackContainer}>
+          <Link to={`/profile/${username}/wrapped`} className="wrapped-entry-mobile">
+            🎁 Your {WrappedService.defaultYear()} Wrapped
+          </Link>
+        </div>
+      )}
+
       <div className={styles.feedbackContainer}>
         <FeedbackButtonMobile onClick={() => setIsFeedbackModalOpen(true)} />
       </div>

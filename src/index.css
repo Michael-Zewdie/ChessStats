@@ -493,3 +493,43 @@ button:focus-visible {
     gap: 0.75rem;
   }
 }
+/* Entry points to the Wrapped page */
+.wrapped-entry {
+  position: absolute;
+  top: 0.75rem;
+  right: 3.5rem;
+  z-index: 100;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  transition: all 0.2s ease;
+}
+.wrapped-entry:hover {
+  color: #fff;
+  background: rgba(251, 191, 36, 0.25);
+  transform: translateY(-1px);
+}
+
+.wrapped-entry-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border: 1px solid #fbbf24;
+}
+.wrapped-entry-mobile:hover { color: #fff; }
+
+@media (max-width: 767px) {
+  .wrapped-entry { top: 0.5rem; right: 2.75rem; }
+}

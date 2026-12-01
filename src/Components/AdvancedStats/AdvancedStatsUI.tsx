@@ -26,6 +26,6 @@ export default function ChessStatsBoxUI({ username, games, gamesLoading = false 
                        1200;
 
   return isMobile ? 
-    <ChessStatsBoxMobile games={games} currentRating={currentRating} /> :
+    <ChessStatsBoxMobile games={games} currentRating={currentRating} username={username} /> :
     <ChessStatsBox games={games} />;
 }

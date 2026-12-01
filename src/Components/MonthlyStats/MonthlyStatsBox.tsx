@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { WrappedService } from '../../lib/services/WrappedService';
 import type { ChessProfile } from "../../Types/index";
 import { RatingProgressionChart, type GameData } from './RatingProgressionChart/RatingProgressionChart';
 import ProfileMini from '../MonthlyStats/ProfileMini/ProfileMini.tsx';
@@ -13,6 +15,7 @@ interface MonthlyStatsBoxProps {
   timeClassStats: Record<string, { firstGameDate: string; totalGames: number }>;
   profile?: ChessProfile;
   country?: string | null;
+  username?: string;
 }
 
 const COLORS: Record<string, string> = {
@@ -29,7 +32,7 @@ function getDefaultTimeClass(timeClassStats: Record<string, { totalGames: number
     , Object.keys(timeClassStats)[0] || '');
 }
 
-export function MonthlyStatsBox({ chartData, timeClassStats, profile, country }: MonthlyStatsBoxProps) {
+export function MonthlyStatsBox({ chartData, timeClassStats, profile, country, username }: MonthlyStatsBoxProps) {
   const { trackChartInteraction } = useAnalytics();
   const timeClasses = Object.keys(chartData);
   const defaultTimeClass = getDefaultTimeClass(timeClassStats);
@@ -55,6 +58,11 @@ export function MonthlyStatsBox({ chartData, timeClassStats, profile, country }:
   return (
     <div className="monthly-stats-container">
       <FeedbackIcon onClick={() => setIsFeedbackModalOpen(true)} />
+      {username && (
+        <Link to={`/profile/${username}/wrapped`} className="wrapped-entry">
+          🎁 {WrappedService.defaultYear()} Wrapped
+        </Link>
+      )}
       
       {profile && (
         <div className="monthly-profile" >

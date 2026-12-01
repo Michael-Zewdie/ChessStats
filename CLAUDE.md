@@ -37,7 +37,8 @@ src/
 │   ├── BasicStats/         # Rating statistics display
 │   ├── ChessStatsBox/      # Fun statistics dashboard
 │   ├── InputUserName/      # Username input component  
-│   └── MonthlyStats/       # Rating progression charts
+│   ├── MonthlyStats/       # Rating progression charts
+│   └── Wrapped/            # Year-in-review card and win chain panel
 ├── hooks/                  # Custom React hooks (useChessGames, useChessProfile, etc.)
 ├── lib/
 │   ├── api/               # chessComApi.ts - shared requests, 429 retries, concurrency pool
@@ -46,7 +47,7 @@ src/
 │   ├── services/          # API services and statistical calculations
 │   │   └── FunStats/      # Individual stat calculation services
 │   └── utils/             # Helper utilities
-├── Pages/                 # Page components (Dashboard, ErrorPage, landingPage)
+├── Pages/                 # Page components (Dashboard, ErrorPage, landingPage, WrappedPage)
 └── Types/                 # TypeScript definitions
 ```
 
@@ -65,6 +66,13 @@ src/
 - **profileService.ts**: User profile and basic stats
 - **monthlyStatsService.ts**: Rating progression data
 - **FunStats/ services**: Individual statistic calculations (BestWin, Nemesis, Rival, etc.)
+- **WrappedService.ts**: Year-in-review stats for one UTC calendar year, reusing the FunStats services
+- **WinChainService.ts**: On-demand beam search for a chain of wins up to a GM (uses `/pub/titled/GM`); result cached in localStorage for 30 days. It reads other players' archives directly and deliberately does not write them to archiveCache, so a search can't evict the user's own cached history
+
+## Wrapped card
+
+- `WrappedCard` is laid out at a fixed 1080×1350 px and scaled down for preview; the PNG export (html-to-image, loaded on demand) renders it at full size
+- Keep it inside 1350 px: long usernames shrink, chains of 3+ links use compact pills, chains over 4 links collapse the middle.
 
 ## Recent Changes
 
@@ -80,6 +88,7 @@ Based on recent commits, the project has undergone:
 Uses Chess.com Public API endpoints:
 - Player profiles: `/pub/player/{username}`
 - Player stats: `/pub/player/{username}/stats`
+- Titled players: `/pub/titled/GM` (win chain target list)
 - Game archives: `/pub/player/{username}/games/archives`
 - Monthly games: `/pub/player/{username}/games/{YYYY}/{MM}`
 

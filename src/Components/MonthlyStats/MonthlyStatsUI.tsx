@@ -49,6 +49,7 @@ export default function MonthlyStatsUI({ username, games, gamesLoading = false }
       timeClassStats={timeClassStats}
       profile={profile || undefined}
       country={country}
+      username={username}
     />
   );
 }

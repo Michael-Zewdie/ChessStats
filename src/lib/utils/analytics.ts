@@ -79,3 +79,7 @@ export const trackError = (errorType: string, errorMessage?: string): void => {
   };
   trackEvent(event);
 };
+// Wrapped page and win chain usage (view_wrapped, share_wrapped, search_win_chain, ...).
+export const trackFeature = (action: string, label: string): void => {
+  trackEvent({ action, category: 'chess_stats', label: label.toLowerCase() });
+};
