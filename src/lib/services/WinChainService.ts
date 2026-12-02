@@ -91,7 +91,7 @@ function bestGMWin(wins: ChainLink[], gms: Set<string>): ChainLink | undefined {
 
 /** Wins from a player's most recent months, stopping early once a GM win (or plenty of wins) is found. */
 async function recentWins(username: string, gms: Set<string>, signal?: AbortSignal): Promise<ChainLink[]> {
-  const archives = await getJson(`${CHESS_COM_API}/player/${username}/games/archives`);
+  const archives = await getJson(`${CHESS_COM_API}/player/${GameService.normalize(username)}/games/archives`);
   if (!archives.ok) return [];
   const urls = ((archives.data as { archives?: string[] }).archives ?? []).slice(-CANDIDATE_MONTHS).reverse();
 
@@ -110,7 +110,7 @@ async function recentWins(username: string, gms: Set<string>, signal?: AbortSign
 
 async function bestCurrentRating(username: string): Promise<number> {
   try {
-    const res = await getJson(`${CHESS_COM_API}/player/${username}/stats`);
+    const res = await getJson(`${CHESS_COM_API}/player/${GameService.normalize(username)}/stats`);
     if (!res.ok) return 0;
     const stats = res.data as Record<string, { last?: { rating?: number } } | undefined>;
     return Math.max(0, ...['chess_bullet', 'chess_blitz', 'chess_rapid'].map((k) => stats[k]?.last?.rating ?? 0));

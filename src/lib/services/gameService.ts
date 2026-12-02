@@ -9,6 +9,10 @@ interface LoadResult {
   games: ChessGame[];
   /** False when some archive could not be downloaded, so the result shouldn't be reused. */
   complete: boolean;
+  /** Chess.com has no player by this name. */
+  notFound?: boolean;
+  /** Chess.com didn't answer the archive list request. */
+  unreachable?: boolean;
 }
 
 export class GameService {
@@ -17,19 +21,20 @@ export class GameService {
 
   static async fetchGameArchives(username: string): Promise<string[]> {
     try {
-      const res = await getJson(`${this.BASE_URL}/${username}/games/archives`);
+      const res = await getJson(`${this.BASE_URL}/${this.normalize(username)}/games/archives`);
       if (res.status === 404) {
         throw new Error('USER_NOT_FOUND');
       }
       if (!res.ok) {
-        throw new Error(`Failed to fetch archives for ${username}: ${res.status}`);
+        throw new Error('UNREACHABLE');
       }
-      return (res.data as { archives: string[] }).archives;
+      return (res.data as { archives?: string[] }).archives ?? [];
     } catch (error) {
       if (error instanceof Error && error.message === 'USER_NOT_FOUND') {
         throw error;
       }
-      return [];
+      // Outage, rate limit or network trouble: say so rather than pretend the player has no games.
+      throw new Error('UNREACHABLE');
     }
   }
 
@@ -44,11 +49,18 @@ export class GameService {
     }
   }
 
+  /** Usernames are case-insensitive on Chess.com; mixed case costs a redirect and splits caches. */
+  static normalize(username: string): string {
+    return username.trim().toLowerCase();
+  }
+
   /** Converts one archive's raw games into the user's perspective, dropping variants and unusable games. */
   static toChessGames(rawGames: ChessComGameRaw[], userLc: string, now: number): ChessGame[] {
     const games: ChessGame[] = [];
     for (const game of rawGames) {
       if ((game.rules ?? 'chess') !== 'chess') continue;
+      // Aborted games ended before both players moved; Chess.com doesn't count them either.
+      if (game.white?.result === 'aborted' || game.black?.result === 'aborted') continue;
 
       const youAreWhite = game.white?.username?.toLowerCase() === userLc;
       const userColor = youAreWhite ? 'white' : 'black';
@@ -72,26 +84,33 @@ export class GameService {
         date: new Date(endTimeMs).toISOString(),
         time_class: game.time_class,
         gameUrl: game.url,
+        endReason: result === 'win' ? oppResult : userResult,
       });
     }
     return games;
   }
 
   /**
-   * All of the user's standard-chess games, oldest first. Never rejects: failures give [].
-   * Concurrent and repeated calls for the same username share one download.
+   * All of the user's standard-chess games, oldest first. Rejects with USER_NOT_FOUND when Chess.com
+   * has no such player and UNREACHABLE when it doesn't answer; months that fail to download are left
+   * out. Concurrent and repeated calls share one download.
    */
   static fetchChessGames(username: string): Promise<ChessGame[]> {
-    const hit = this.results.get(username);
+    const key = this.normalize(username);
+    const hit = this.results.get(key);
     if (hit && hit.expires > Date.now()) return hit.promise;
 
-    const load = this.loadChessGames(username);
-    const promise = load.then((r) => r.games);
+    const load = this.loadChessGames(key);
+    const promise = load.then((r) => {
+      if (r.notFound) throw new Error('USER_NOT_FOUND');
+      if (r.unreachable) throw new Error('UNREACHABLE');
+      return r.games;
+    });
     const entry = { expires: Infinity, promise };
-    this.results.set(username, entry);
+    this.results.set(key, entry);
     load.then((r) => {
       if (r.complete) entry.expires = Date.now() + RESULT_TTL_MS;
-      else if (this.results.get(username) === entry) this.results.delete(username);
+      else if (this.results.get(key) === entry) this.results.delete(key);
     });
     return promise;
   }
@@ -138,8 +157,9 @@ export class GameService {
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
       return { games: chessGames, complete };
-    } catch {
-      return { games: [], complete: false };
+    } catch (error) {
+      const notFound = error instanceof Error && error.message === 'USER_NOT_FOUND';
+      return { games: [], complete: false, notFound, unreachable: !notFound };
     }
   }
 }

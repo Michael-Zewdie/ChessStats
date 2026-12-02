@@ -51,6 +51,8 @@ export interface ChessGame {
   date: string;
   time_class: string;
   gameUrl?: string;
+  /** How it ended for the side that didn't win: resigned, timeout, checkmated, abandoned, agreed, repetition... */
+  endReason?: string;
 }
 
 export interface ChessProfile {

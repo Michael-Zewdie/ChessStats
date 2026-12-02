@@ -34,9 +34,9 @@ export default function BestWinBox({ games }: BestWinBoxProps) {
       <StatExplainer
         title="Best Win Stat Explained"
         emoji="🏆"
-        description="Your best win shows your biggest rating victory against a higher-rated opponent."
+        description="Your best win is the highest-rated opponent you've ever beaten."
         calculation="How it's calculated:"
-        details="• Finds your largest rating difference victory vs higher-rated player<br/>• Shows opponent name normally, 'View Game' button on hover<br/>• Hover for detailed rating information and game access"
+        details="• Looks at every win, in every time control<br/>• Picks the opponent with the highest rating at the time<br/>• Skips games your opponent abandoned"
         showWhenVisible={showTooltip}
       />
       <div className={styles.emoji}>🏆</div>
@@ -74,11 +74,11 @@ export default function BestWinBox({ games }: BestWinBoxProps) {
           </div>
           {bestWin ? (
             <div className={styles.tooltipOpponent}>
-              You beat {bestWin.opponent} in {bestWin.timeClass} when you were rated {bestWin.userRating} and they were rated {bestWin.opponentRating} (+{bestWin.ratingDiff} rating difference)
+              You beat {bestWin.opponent}, rated {bestWin.opponentRating}, in {bestWin.timeClass} when you were rated {bestWin.userRating}
             </div>
           ) : (
             <div style={{ color: '#9ca3af', fontSize: '0.75rem', textAlign: 'center' }}>
-              No wins found against higher-rated opponents
+              No wins found yet
             </div>
           )}
           <div className={styles.tooltipArrow} />

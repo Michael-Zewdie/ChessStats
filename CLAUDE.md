@@ -18,7 +18,12 @@ npm run lint
 
 # Preview production build
 npm run preview
+
+# Unit tests (Vitest; runs in America/New_York on purpose, see vitest.config.ts)
+npm test
 ```
+
+Run `npm test`, `npm run lint` and `npm run build` before shipping. The build type-checks first, so a type error anywhere under `src/` (tests included) fails the Vercel deploy.
 
 ## Architecture
 
@@ -104,6 +109,13 @@ Uses Chess.com Public API endpoints:
 - Game archives: `/pub/player/{username}/games/archives`
 - Monthly games: `/pub/player/{username}/games/{YYYY}/{MM}`
 
+## Data accuracy rules
+
+- Aborted games (both results `aborted`) are dropped in `GameService.toChessGames`; Chess.com doesn't count them, and counting them as draws broke streaks
+- Usernames are trimmed and lowercased before any request (`GameService.normalize`): Chess.com rejects trailing spaces (410) and redirects capitals
+- Dates in `ChessGame` are UTC ISO strings. Group by UTC for calendar-year stats (Wrapped) and charts (`getUTC*`); format "YYYY-MM-DD" keys without re-parsing them as UTC midnight, which shows the previous day in the Americas
+- Archive list 404 means the user doesn't exist (`USER_NOT_FOUND`); any other failure is `UNREACHABLE` and the UI says Chess.com couldn't be reached
+
 ## Performance Considerations
 
 - Fetch data in hooks via the services, never with raw `fetch`, so requests stay shared and rate-limit safe
@@ -117,8 +129,9 @@ Uses Chess.com Public API endpoints:
 ## Fun Statistics Explained
 
 The application calculates various engaging statistics:
-- **Best Win/Worst Loss**: Based on rating differences
+- **Best Win**: the highest-rated opponent you've beaten, any time control, ignoring games the opponent abandoned. (Not the biggest rating gap: a new account's first games in each time control are played at a placeholder rating, which made early wins against weak players look like upsets.)
+- **Worst Loss**: the loss with the biggest rating gap in your favor, skipping each time control's first 20 games and games you abandoned
 - **Win/Losing Streaks**: Consecutive game outcomes
-- **Dedication**: Peak gaming days
+- **Dedication**: Most games in one calendar day, in the viewer's time zone
 - **Rival/Nemesis/Victim**: Opponent relationship analysis
 - **Child/Parent**: 10+ consecutive wins/losses vs same opponent

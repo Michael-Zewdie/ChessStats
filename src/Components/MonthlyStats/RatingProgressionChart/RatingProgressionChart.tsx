@@ -41,15 +41,16 @@ function determineTimeInterval(games: GameData[]): TimeInterval {
   const firstDate = new Date(sortedGames[0].date);
   const lastDate = new Date(sortedGames[sortedGames.length - 1].date);
   
-  const diffInMonths = (lastDate.getFullYear() - firstDate.getFullYear()) * 12 + 
-                      (lastDate.getMonth() - firstDate.getMonth());
+  const diffInMonths = (lastDate.getUTCFullYear() - firstDate.getUTCFullYear()) * 12 + 
+                      (lastDate.getUTCMonth() - firstDate.getUTCMonth());
   
   return diffInMonths <= 150 ? 'monthly' : 'yearly';
 }
 
 function getIntervalKey(date: Date, interval: TimeInterval): string {
-  const year = date.getFullYear();
-  const month = date.getMonth();
+  // Dates are UTC calendar days ("YYYY-MM-DD"); local getters would move the 1st into the previous month in the Americas.
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
   
   switch (interval) {
     case 'monthly':

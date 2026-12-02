@@ -18,7 +18,7 @@ export default function WrappedPage() {
   const [params] = useSearchParams();
   const year = Number(params.get("year")) || WrappedService.defaultYear();
 
-  const { games, loading } = useChessGames(username);
+  const { games, loading, userNotFound, error: gamesError } = useChessGames(username);
   const { profile, country } = useChessProfile(username);
   const winChain = useWinChain(username, games);
   const stats = useMemo(() => (loading ? null : WrappedService.compute(games, year)), [games, loading, year]);
@@ -72,8 +72,16 @@ export default function WrappedPage() {
           ) : (
             <>
               <div className={styles.kicker}>{year} Wrapped</div>
-              <h1 className={styles.headline}>Not enough {year} games yet</h1>
-              <p className={styles.sub}>Wrapped needs at least {MIN_WRAPPED_GAMES} standard games played in {year}.</p>
+              <h1 className={styles.headline}>
+                {userNotFound ? "User not found" : gamesError ? "Couldn't reach Chess.com" : `Not enough ${year} games yet`}
+              </h1>
+              <p className={styles.sub}>
+                {userNotFound
+                  ? `There's no Chess.com player called "${username}". Check the spelling.`
+                  : gamesError
+                    ? "Chess.com didn't answer just now. Please try again in a moment."
+                    : `Wrapped needs at least ${MIN_WRAPPED_GAMES} standard games played in ${year}.`}
+              </p>
               <Link to={`/profile/${username}`} className={styles.ghost} style={{ marginTop: "1rem" }}>Back to stats</Link>
             </>
           )}

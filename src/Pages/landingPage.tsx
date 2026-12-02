@@ -1,24 +1,22 @@
 import { useNavigate } from 'react-router-dom';
 import InputUserName from '../Components/InputUserName/InputUserName';
-import { isValidUsername } from '../lib/utils/isValidUsername';
+import { checkUsername } from '../lib/utils/isValidUsername';
 
 export default function LandingPage() {
     const navigate = useNavigate();
 
-    const handleUserSubmit = async (userName: string) => {
-        if (!userName.trim()) return;
+    const handleUserSubmit = async (rawName: string) => {
+        // Phones often add a trailing space; Chess.com rejects it.
+        const userName = rawName.trim();
+        if (!userName) return;
         
-        try {
-            const valid = await isValidUsername(userName);
-            
-            if (valid) {
-                navigate(`/profile/${userName}`);
-            } else {
-                navigate(`/error?username=${encodeURIComponent(userName)}&message=${encodeURIComponent('User not found')}&suggestion=${encodeURIComponent("This username doesn't exist in the Chess.com database. Please check the spelling and try again.")}`);
-            }
-        } catch {
-            navigate(`/error?username=${encodeURIComponent(userName)}&message=${encodeURIComponent('User not found')}&suggestion=${encodeURIComponent("This username doesn't exist in the Chess.com database. Please check the spelling and try again.")}`);
-        }
+        const notFound = () => navigate(`/error?username=${encodeURIComponent(userName)}&message=${encodeURIComponent('User not found')}&suggestion=${encodeURIComponent("This username doesn't exist in the Chess.com database. Please check the spelling and try again.")}`);
+        const unreachable = () => navigate(`/error?username=${encodeURIComponent(userName)}&message=${encodeURIComponent("Couldn't reach Chess.com")}&suggestion=${encodeURIComponent("Chess.com didn't answer just now. Please try again in a moment.")}`);
+
+        const result = await checkUsername(userName);
+        if (result === 'exists') navigate(`/profile/${userName}`);
+        else if (result === 'missing') notFound();
+        else unreachable();
     };
 
     return (

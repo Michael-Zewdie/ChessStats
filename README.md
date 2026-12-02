@@ -13,7 +13,7 @@ ChessStats is a web application for visualizing and analyzing Chess.com player s
 - **Games Per Day Calculation**: Shows playing frequency and total games
 
 ### Advanced Stats Dashboard (On hover there is a description and explainer)
-- **🏆 Best Win**: Your highest-rated victory and the story behind it
+- **🏆 Best Win**: The highest-rated opponent you've beaten
 - **💔 Worst Loss**: Learning from your most painful defeats
 - **🔥 Win Streaks**: Current and longest winning streaks
 - **🥀 Losing Streaks**: Track and overcome rough patches

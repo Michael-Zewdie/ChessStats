@@ -16,7 +16,7 @@ export default function Dashboard() {
     const navigate = useNavigate();
     const { trackProfileView, trackError } = useAnalytics();
     
-    const { games, loading: gamesLoading, userNotFound } = useChessGames(username);
+    const { games, loading: gamesLoading, userNotFound, error: gamesError } = useChessGames(username);
 
     // Track successful profile views
     useEffect(() => {
@@ -39,6 +39,14 @@ export default function Dashboard() {
             document.title = username;
         }
     }, [username]);
+
+    if (!gamesLoading && gamesError && !userNotFound) {
+        return <ErrorPage 
+            username={username}
+            message="Couldn't reach Chess.com"
+            suggestion="Chess.com didn't answer just now. Please try again in a moment."
+        />;
+    }
 
     // Once games have loaded, users without enough games in any time_class get a fallback
     // (this also covers an empty games array).

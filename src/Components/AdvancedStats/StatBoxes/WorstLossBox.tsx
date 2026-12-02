@@ -23,7 +23,7 @@ export default function WorstLossBox({ games }: WorstLossBoxProps) {
         emoji="💔"
         description="Your worst loss shows the opponent you lost to with the greatest rating difference in your favor."
         calculation="How it's calculated:"
-        details="• Finds losses where you had a higher rating than your opponent<br/>• Calculates the rating difference (your rating - opponent rating)<br/>• Shows opponent name normally, 'View Game' button on hover"
+        details="• Finds the loss with the biggest rating gap in your favor<br/>• Skips each time control's first 20 games, while your rating was still settling<br/>• Skips games you abandoned"
         showWhenVisible={showTooltip}
       />
       <div className={styles.emoji}>💔</div>
@@ -73,7 +73,7 @@ export default function WorstLossBox({ games }: WorstLossBoxProps) {
           </div>
           {worstLoss ? (
             <div className={styles.tooltipOpponent}>
-              You lost to {worstLoss.opponent} in {worstLoss.timeClass} when you were rated {worstLoss.userRating} and they were rated {worstLoss.opponentRating} (-{worstLoss.ratingDiff} rating difference)
+              You lost to {worstLoss.opponent}, rated {worstLoss.opponentRating}, in {worstLoss.timeClass} when you were rated {worstLoss.userRating}
             </div>
           ) : (
             <div style={{ color: '#9ca3af', fontSize: '0.75rem', textAlign: 'center' }}>

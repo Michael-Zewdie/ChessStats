@@ -1,21 +1,27 @@
 import { CHESS_COM_API, getJson } from '../api/chessComApi';
 
+export type UsernameCheck = 'exists' | 'missing' | 'unreachable';
+
 /**
- * Validates if a Chess.com username exists by making an API call.
+ * Asks Chess.com whether a username exists. Only a 404 means "missing"; anything else that isn't
+ * a success (outage, rate limit, network trouble) is "unreachable", so the user isn't told their
+ * account doesn't exist when Chess.com simply didn't answer.
  * Shares the request with the profile fetch that follows on the dashboard.
- * @param username - The username to validate
- * @returns Promise<boolean> - true if username exists, false otherwise
  */
-export async function isValidUsername(username: string): Promise<boolean> {
-  if (!username || username.trim().length === 0) {
-    return false;
-  }
+export async function checkUsername(username: string): Promise<UsernameCheck> {
+  const name = username?.trim().toLowerCase();
+  if (!name) return 'missing';
 
   try {
-    const res = await getJson(`${CHESS_COM_API}/player/${username.trim().toLowerCase()}`);
-    // 200 means the user exists; 404 or any other failure is treated as invalid.
-    return res.ok;
+    const res = await getJson(`${CHESS_COM_API}/player/${name}`);
+    if (res.ok) return 'exists';
+    return res.status === 404 ? 'missing' : 'unreachable';
   } catch {
-    return false;
+    return 'unreachable';
   }
+}
+
+/** True only when Chess.com confirms the username exists. */
+export async function isValidUsername(username: string): Promise<boolean> {
+  return (await checkUsername(username)) === 'exists';
 }

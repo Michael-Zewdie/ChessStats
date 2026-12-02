@@ -168,8 +168,8 @@ export function WrappedStory({ username, stats, profile, accent, winChain, card,
               <div className={styles.tileValue}>{stats.bestWin?.opponent ?? "Still coming"}</div>
               <div className={styles.tileDetail}>
                 {stats.bestWin
-                  ? <>+{fmt(stats.bestWin.ratingDiff)} rating gap in {stats.bestWin.timeClass}{stats.bestWin.gameUrl && <> · <a href={stats.bestWin.gameUrl} target="_blank" rel="noopener noreferrer">replay ↗</a></>}</>
-                  : "Beat someone rated above you"}
+                  ? <>rated {fmt(stats.bestWin.opponentRating)}, in {stats.bestWin.timeClass}{stats.bestWin.gameUrl && <> · <a href={stats.bestWin.gameUrl} target="_blank" rel="noopener noreferrer">replay ↗</a></>}</>
+                  : "No wins yet this year"}
               </div>
             </SpotlightTile>
             <SpotlightTile index={1}>

@@ -2,12 +2,14 @@ import type { ChessProfile, ChessProfileStats, rawChessProfile } from '../../Typ
 import { toChessProfile, toChessProfileStats } from '../utils/profileHelpers';
 import { CHESS_COM_API, getJson } from '../api/chessComApi';
 
+const normalize = (username: string) => username.trim().toLowerCase();
+
 export class ProfileService {
   private static readonly BASE_URL = `${CHESS_COM_API}/player`;
 
   static async fetchUserProfile(username: string): Promise<ChessProfile | null> {
     try {
-      const res = await getJson(`${this.BASE_URL}/${username}`);
+      const res = await getJson(`${this.BASE_URL}/${normalize(username)}`);
       if (!res.ok) {
         return null;
       }
@@ -18,7 +20,7 @@ export class ProfileService {
   }
 
   static async fetchUserStats(username: string): Promise<ChessProfileStats> {
-    const res = await getJson(`${this.BASE_URL}/${username}/stats`);
+    const res = await getJson(`${this.BASE_URL}/${normalize(username)}/stats`);
     if (!res.ok) {
       throw new Error(`Failed to fetch stats for ${username}: ${res.status}`);
     }
