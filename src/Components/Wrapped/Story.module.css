@@ -510,7 +510,7 @@ a.nodeGM:hover { color: #fff7d6; border-color: var(--gm); box-shadow: 0 0 48px r
 
 .tiltOuter {
   perspective: 1200px;
-  width: min(420px, calc((100dvh - 300px) * 0.8), 100%);
+  width: min(540px, calc((100dvh - 330px) * 0.8), 100%);
   margin: 1.4rem auto 0;
 }
 .tiltInner {

@@ -78,7 +78,13 @@ src/
 ## Wrapped card
 
 - `WrappedCard` is laid out at a fixed 1080×1350 px and scaled down for preview; the PNG export (html-to-image, loaded on demand) captures a separate still copy rendered offscreen, so tilt and animations never end up in the image
-- Keep it plain (type, whitespace, one accent color, no boxes) and inside 1350 px: long usernames and long GM names shrink, the chain path stays on one line (middle collapses past 4 links, names ellipsize, the GM never does). There is ~30 px of slack for font differences; re-measure after layout changes
+- Charts carry the information (`CardCharts.tsx`): rating line, win/draw/loss ring, games-per-month bars, people with avatars and head-to-head bars, and the win chain as a climb. The live preview passes `interactive` so hovering reveals details; the export copy doesn't
+- No boxes, one accent color. Must stay inside 1350 px: long usernames and GM names shrink, climb charts over 5 nodes label only you and the GM (ratings on the steps), chains over 7 nodes collapse the middle. There is ~60 px of slack for font differences; re-measure after layout changes
+
+## Analytics
+
+- `trackEvent` sends to GA4 whenever gtag is loaded in production (index.html always loads it), even without `VITE_GA4_MEASUREMENT_ID`; dev stays quiet unless that variable is set. Page views are unchanged
+- The dashboard "2026 Wrapped" button sends `wrapped_button_click` (label `desktop` / `mobile`); the Wrapped page sends `view_wrapped`, `finish_wrapped`, `download_wrapped` / `share_wrapped`, `search_win_chain`, `continue_win_chain`
 
 ## Recent Changes
 

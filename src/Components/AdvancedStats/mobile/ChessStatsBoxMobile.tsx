@@ -11,8 +11,7 @@ import VictimBox from '../StatBoxes/VictimBox';
 import type { ChessGame } from '../types';
 import styles from '../styles/ChessStatsBoxMobile.module.css';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { WrappedService } from '../../../lib/services/WrappedService';
+import { WrappedEntryButton } from '../../Wrapped/WrappedEntryButton';
 import ChessStatsBoxMobileSkeleton from './ChessStatsBoxMobileSkeleton';
 import { FeedbackButtonMobile } from '../../Feedback/FeedbackButtonMobile';
 import { FeedbackModal } from '../../Feedback/FeedbackModal';
@@ -53,9 +52,7 @@ export default function ChessStatsBoxMobile({ games, username }: ChessStatsBoxMo
       
       {username && (
         <div className={styles.feedbackContainer}>
-          <Link to={`/profile/${username}/wrapped`} className="wrapped-entry-mobile">
-            <span aria-hidden="true">♞</span> Your {WrappedService.defaultYear()} Wrapped
-          </Link>
+          <WrappedEntryButton username={username} placement="mobile" />
         </div>
       )}
 

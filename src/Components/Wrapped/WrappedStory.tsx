@@ -276,8 +276,11 @@ export function WrappedStory({ username, stats, profile, accent, winChain, card,
   const cardSlide = (
     <>
       <div className={`${styles.kicker} ${styles.rise}`} style={d(0)}>Your {stats.year} card</div>
+      <p className={`${styles.hint} ${styles.rise}`} style={{ ...d(0), marginTop: "0.5rem" }}>
+        {canHover ? "Hover the charts to explore them." : "Tap the charts to explore them."}
+      </p>
       <div className={styles.rise} style={d(1)}>
-        <TiltCard>
+        <TiltCard maxTilt={5}>
           <ScaledPreview>{card}</ScaledPreview>
         </TiltCard>
       </div>

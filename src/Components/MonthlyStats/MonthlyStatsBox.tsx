@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { WrappedService } from '../../lib/services/WrappedService';
+import { WrappedEntryButton } from '../Wrapped/WrappedEntryButton';
 import type { ChessProfile } from "../../Types/index";
 import { RatingProgressionChart, type GameData } from './RatingProgressionChart/RatingProgressionChart';
 import ProfileMini from '../MonthlyStats/ProfileMini/ProfileMini.tsx';
@@ -58,11 +57,7 @@ export function MonthlyStatsBox({ chartData, timeClassStats, profile, country, u
   return (
     <div className="monthly-stats-container">
       <FeedbackIcon onClick={() => setIsFeedbackModalOpen(true)} />
-      {username && (
-        <Link to={`/profile/${username}/wrapped`} className="wrapped-entry">
-          <span className="wrapped-knight" aria-hidden="true">♞</span> {WrappedService.defaultYear()} Wrapped
-        </Link>
-      )}
+      {username && <WrappedEntryButton username={username} placement="desktop" />}
       
       {profile && (
         <div className="monthly-profile" >

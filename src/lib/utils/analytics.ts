@@ -6,9 +6,15 @@ export const isAnalyticsEnabled = (): boolean => {
   return !!(GA4_MEASUREMENT_ID && typeof window !== 'undefined' && window.gtag);
 };
 
+// index.html always loads gtag with the site's measurement ID, so events can be sent whenever
+// gtag exists, even if VITE_GA4_MEASUREMENT_ID isn't set. Local development stays quiet unless
+// an ID is configured, so testing doesn't end up in the production numbers.
+const canSendEvents = (): boolean =>
+  typeof window !== 'undefined' && typeof window.gtag === 'function' && (import.meta.env.PROD || !!GA4_MEASUREMENT_ID);
+
 export const trackEvent = (event: AnalyticsEvent): void => {
-  if (!isAnalyticsEnabled()) {
-    console.log('Analytics disabled or not available:', event);
+  if (!canSendEvents()) {
+    if (import.meta.env.DEV) console.log('Analytics disabled or not available:', event);
     return;
   }
 
@@ -19,7 +25,7 @@ export const trackEvent = (event: AnalyticsEvent): void => {
       value: event.value,
     });
     
-    console.log('Analytics event tracked:', event);
+    if (import.meta.env.DEV) console.log('Analytics event tracked:', event);
   } catch (error) {
     console.warn('Failed to track analytics event:', error);
   }
@@ -82,4 +88,9 @@ export const trackError = (errorType: string, errorMessage?: string): void => {
 // Wrapped page and win chain usage (view_wrapped, share_wrapped, search_win_chain, ...).
 export const trackFeature = (action: string, label: string): void => {
   trackEvent({ action, category: 'chess_stats', label: label.toLowerCase() });
+};
+
+/** The "2026 Wrapped" button on the dashboard. Label says where it was clicked: desktop or mobile. */
+export const trackWrappedButtonClick = (placement: 'desktop' | 'mobile'): void => {
+  trackEvent({ action: 'wrapped_button_click', category: 'chess_stats', label: placement });
 };

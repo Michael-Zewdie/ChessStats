@@ -3,7 +3,9 @@ import type { ChessProfile } from "../../Types/index";
 import type { WrappedStats } from "../../lib/services/WrappedService";
 import type { WinChain } from "../../lib/services/WinChainService";
 import { getCountryFlag } from "../../lib/utils/countryFlag";
-import { accentFor, cap, fmt, plural, shortDate } from "./theme";
+import { Sparkline } from "./Sparkline";
+import { ActivityBars, ClimbChart, PersonBadge, RecordRing } from "./CardCharts";
+import { GM_GOLD, MONTHS, accentFor, cap, fmt, plural } from "./theme";
 import styles from "./Wrapped.module.css";
 
 export const CARD_WIDTH = 1080;
@@ -16,61 +18,40 @@ interface WrappedCardProps {
   country: string | null;
   chain: WinChain | null;
   siteUrl: string;
+  /** Avatar URLs of the nemesis, victim and rival, keyed by username. */
+  avatars?: Record<string, string>;
+  /** Live preview: hovering charts reveals details. Off for the exported image. */
+  interactive?: boolean;
 }
 
-function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <div className={styles.row}>
-      <div className={styles.rowLabel}>{label}</div>
-      <div className={`${styles.rowValue} ${muted ? styles.rowMuted : ""}`}>{value}</div>
-    </div>
-  );
-}
-
-/** Long chains keep the first and last two names with the middle collapsed. */
-function chainNames(chain: WinChain, username: string): string[] {
-  const losers = chain.links.map((l) => l.loser);
-  if (chain.reachedGM) losers[losers.length - 1] = `GM ${losers[losers.length - 1]}`;
-  const shown = losers.length <= 4 ? losers : [losers[0], `+${losers.length - 3}`, ...losers.slice(-2)];
-  return [username, ...shown];
-}
-
-function Chain({ chain, username, siteUrl }: { chain: WinChain | null; username: string; siteUrl: string }) {
+function ChainBlock({ chain, username, siteUrl, interactive }: { chain: WinChain | null; username: string; siteUrl: string; interactive?: boolean }) {
   if (chain?.isGM) {
-    return <div className={styles.chainHeadline}>You are the grandmaster.</div>;
+    return <div className={styles.chainHeadline}><span style={{ color: GM_GOLD }}>♔</span> You are the grandmaster.</div>;
   }
   if (!chain || chain.links.length === 0) {
     return (
-      <>
+      <div className={styles.chainEmpty}>
         <div className={styles.chainHeadline}>How many wins are you from a GM?</div>
-        <div className={styles.chainPath}>Find out at {siteUrl}</div>
-      </>
+        <div className={styles.chainHint}>Find your climb at {siteUrl}</div>
+      </div>
     );
   }
   const last = chain.links[chain.links.length - 1];
-  const names = chainNames(chain, username);
   return (
     <>
       <div className={`${styles.chainHeadline} ${chain.reachedGM && last.loser.length > 14 ? styles.chainHeadlineLong : ""}`}>
         {plural(chain.links.length, "win")} {chain.reachedGM
-          ? <>from <span className={styles.gold}>GM {last.loser}</span></>
+          ? <>from <span style={{ color: GM_GOLD }}>GM {last.loser}</span></>
           : <>up to a {fmt(last.loserRating)}</>}
       </div>
-      <div className={styles.chainPath}>
-        {names.map((name, i) => (
-          <span key={i} className={`${styles.chainName} ${i === names.length - 1 ? styles.chainEnd : ""} ${/^\+\d+$/.test(name) ? styles.chainFixed : ""}`}>
-            {i > 0 && <span className={styles.chainArrow}>→</span>}
-            <span className={styles.chainText}>{name}</span>
-          </span>
-        ))}
-      </div>
+      <ClimbChart chain={chain} username={username} interactive={interactive} />
     </>
   );
 }
 
 /** The shareable card, always laid out at CARD_WIDTH x CARD_HEIGHT pixels. */
 export const WrappedCard = forwardRef<HTMLDivElement, WrappedCardProps>(function WrappedCard(
-  { username, stats, profile, country, chain, siteUrl },
+  { username, stats, profile, country, chain, siteUrl, avatars = {}, interactive = false },
   ref
 ) {
   const accent = accentFor(stats.topTimeClass);
@@ -79,12 +60,8 @@ export const WrappedCard = forwardRef<HTMLDivElement, WrappedCardProps>(function
   const avatar = profile?.avatar?.trim() || fallbackAvatar;
   const name = profile?.username || username;
 
-  const third = stats.topChild
-    ? { label: "Adopted", value: `${stats.topChild.opponent} · ${stats.topChild.streakLength} straight` }
-    : { label: "Busiest day", value: stats.busiestDay ? `${plural(stats.busiestDay.games, "game")} · ${shortDate(stats.busiestDay.date)}` : "-" };
-
   return (
-    <div ref={ref} className={styles.card} style={{ "--accent": accent } as CSSProperties}>
+    <div ref={ref} className={`${styles.card} ${interactive ? styles.live : ""}`} style={{ "--accent": accent } as CSSProperties}>
       <div className={styles.glow} aria-hidden="true" />
 
       <header className={styles.identity}>
@@ -106,47 +83,48 @@ export const WrappedCard = forwardRef<HTMLDivElement, WrappedCardProps>(function
       </header>
 
       <section>
-        <div className={styles.hero}>{fmt(stats.totalGames)}</div>
-        <div className={styles.heroLabel}>games played</div>
-      </section>
-
-      <section className={styles.pair}>
-        <div>
-          <div className={styles.label}>{cap(stats.topTimeClass)} rating</div>
-          <div className={styles.keyValue}>{fmt(stats.ratingEnd)}</div>
+        <div className={styles.ratingHead}>
+          <div>
+            <div className={styles.label}>{cap(stats.topTimeClass)} rating</div>
+            <div className={styles.ratingValue}>{fmt(stats.ratingEnd)}</div>
+          </div>
           <div className={delta >= 0 ? styles.up : styles.down}>
-            {delta >= 0 ? "+" : "−"}{fmt(Math.abs(delta))} this year
+            {delta >= 0 ? "▲" : "▼"} {fmt(Math.abs(delta))} this year
           </div>
         </div>
-        <div>
-          <div className={styles.label}>Win rate</div>
-          <div className={styles.keyValue}>{stats.winRate}%</div>
-          <div className={styles.muted}>{plural(stats.wins, "win")}</div>
-        </div>
-      </section>
-
-      <section className={`${styles.pair} ${styles.divided}`}>
-        <div>
-          <div className={styles.label}>Your people</div>
-          <Row label="Nemesis" value={stats.nemesis?.opponent ?? "Nobody yet"} muted={!stats.nemesis} />
-          <Row label="Victim" value={stats.victim?.opponent ?? "Nobody yet"} muted={!stats.victim} />
-          <Row label="Rival" value={stats.rival?.opponent ?? "Nobody yet"} muted={!stats.rival} />
-        </div>
-        <div>
-          <div className={styles.label}>Highlights</div>
-          <Row
-            label="Best win"
-            value={stats.bestWin ? `${stats.bestWin.opponent} · +${fmt(stats.bestWin.ratingDiff)}` : "Still coming"}
-            muted={!stats.bestWin}
+        <div className={styles.chart}>
+          <Sparkline
+            series={stats.ratingSeries}
+            year={stats.year}
+            accent={accent}
+            width={912}
+            height={160}
+            strokeWidth={5}
+            interactive={interactive}
+            tipClassName={styles.chartTip}
+            peakLabelSize={24}
           />
-          <Row label="Win streak" value={`${plural(stats.longestWinStreak, "game")} in a row`} />
-          <Row label={third.label} value={third.value} />
+          <div className={styles.axis}>{MONTHS.map((m) => <span key={m}>{m}</span>)}</div>
         </div>
       </section>
 
-      <section className={styles.divided}>
+      <section className={styles.duo}>
+        <RecordRing wins={stats.wins} draws={stats.draws} losses={stats.losses} interactive={interactive} size={200} thickness={24} />
+        <ActivityBars counts={stats.gamesByMonth} total={stats.totalGames} interactive={interactive} />
+      </section>
+
+      <section>
+        <div className={styles.label}>Your people</div>
+        <div className={styles.people}>
+          <PersonBadge role="Nemesis" record={stats.nemesis} avatar={stats.nemesis ? avatars[stats.nemesis.opponent] : undefined} accent="#f87171" />
+          <PersonBadge role="Victim" record={stats.victim} avatar={stats.victim ? avatars[stats.victim.opponent] : undefined} accent="#34d399" />
+          <PersonBadge role="Rival" record={stats.rival} avatar={stats.rival ? avatars[stats.rival.opponent] : undefined} accent={accent} />
+        </div>
+      </section>
+
+      <section>
         <div className={styles.label}>Win chain</div>
-        <Chain chain={chain} username={name} siteUrl={siteUrl} />
+        <ChainBlock chain={chain} username={name} siteUrl={siteUrl} interactive={interactive} />
       </section>
 
       <footer className={styles.footer}>{siteUrl}/profile/{username}</footer>

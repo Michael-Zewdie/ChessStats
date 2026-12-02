@@ -11,10 +11,16 @@ interface SparklineProps {
   interactive?: boolean;
   strokeWidth?: number;
   className?: string;
+  /** Tooltip class; defaults to the story's global "spark-tip". */
+  tipClassName?: string;
+  /** Draw a "Peak 1,970" label into the SVG at this font size (so it survives image export). */
+  peakLabelSize?: number;
 }
 
 /** Rating over the year, positioned by date so quiet months show as flat stretches. */
-export function Sparkline({ series, year, accent, width, height, interactive = false, strokeWidth = 3, className }: SparklineProps) {
+export function Sparkline({
+  series, year, accent, width, height, interactive = false, strokeWidth = 3, className, tipClassName = "spark-tip", peakLabelSize,
+}: SparklineProps) {
   const gradientId = useId();
   const [hover, setHover] = useState<number | null>(null);
 
@@ -82,6 +88,18 @@ export function Sparkline({ series, year, accent, width, height, interactive = f
         />
         <circle cx={peak.x} cy={peak.y} r={strokeWidth * 1.8} fill={accent} />
         {interactive && <circle cx={peak.x} cy={peak.y} r={strokeWidth * 1.8} fill="none" stroke={accent} className="spark-pulse" />}
+        {peakLabelSize && !active && (
+          <text
+            x={peak.x}
+            y={peak.y - strokeWidth * 1.8 - peakLabelSize * 0.6}
+            textAnchor={peak.x > width - peakLabelSize * 4 ? "end" : peak.x < peakLabelSize * 4 ? "start" : "middle"}
+            fontSize={peakLabelSize}
+            fontWeight={700}
+            fill="#f4f4f5"
+          >
+            Peak {fmt(peak.rating)}
+          </text>
+        )}
         {active && (
           <g pointerEvents="none">
             <line x1={active.x} x2={active.x} y1={0} y2={height} stroke="rgba(255,255,255,0.35)" strokeDasharray="4 4" />
@@ -89,9 +107,9 @@ export function Sparkline({ series, year, accent, width, height, interactive = f
           </g>
         )}
       </svg>
-      {interactive && (
+      {interactive && (active || !peakLabelSize) && (
         <div
-          className="spark-tip"
+          className={tipClassName}
           style={{
             left: `${((active ?? peak).x / width) * 100}%`,
             top: `${((active ?? peak).y / height) * 100}%`,

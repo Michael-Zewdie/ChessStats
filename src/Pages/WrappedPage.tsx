@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useChessGames } from "../hooks/useChessGames";
 import { useChessProfile } from "../hooks/useChessProfile";
 import { useWinChain } from "../hooks/useWinChain";
+import { useOpponentAvatars } from "../hooks/useOpponentAvatars";
 import { WrappedService, MIN_WRAPPED_GAMES } from "../lib/services/WrappedService";
 import { WrappedCard, CARD_WIDTH, CARD_HEIGHT } from "../Components/Wrapped/WrappedCard";
 import { WrappedStory } from "../Components/Wrapped/WrappedStory";
@@ -21,6 +22,7 @@ export default function WrappedPage() {
   const { profile, country } = useChessProfile(username);
   const winChain = useWinChain(username, games);
   const stats = useMemo(() => (loading ? null : WrappedService.compute(games, year)), [games, loading, year]);
+  const avatars = useOpponentAvatars([stats?.nemesis?.opponent, stats?.victim?.opponent, stats?.rival?.opponent]);
 
   const exportRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
@@ -80,7 +82,7 @@ export default function WrappedPage() {
     );
   }
 
-  const cardProps = { username, stats, profile, country, chain: winChain.chain, siteUrl };
+  const cardProps = { username, stats, profile, country, chain: winChain.chain, siteUrl, avatars };
 
   return (
     <>
@@ -90,7 +92,7 @@ export default function WrappedPage() {
         profile={profile}
         accent={accent}
         winChain={winChain}
-        card={<WrappedCard {...cardProps} />}
+        card={<WrappedCard {...cardProps} interactive />}
         onSave={handleSave}
         saving={saving}
         saveError={saveError}
