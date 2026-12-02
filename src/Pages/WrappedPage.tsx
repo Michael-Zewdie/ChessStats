@@ -1,36 +1,16 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useChessGames } from "../hooks/useChessGames";
 import { useChessProfile } from "../hooks/useChessProfile";
 import { useWinChain } from "../hooks/useWinChain";
 import { WrappedService, MIN_WRAPPED_GAMES } from "../lib/services/WrappedService";
 import { WrappedCard, CARD_WIDTH, CARD_HEIGHT } from "../Components/Wrapped/WrappedCard";
-import { WinChainPanel } from "../Components/Wrapped/WinChainPanel";
+import { WrappedStory } from "../Components/Wrapped/WrappedStory";
+import { BoardBackground } from "../Components/Wrapped/BoardBackground";
+import { accentFor } from "../Components/Wrapped/theme";
 import { renderPng, shareOrDownload } from "../lib/utils/shareImage";
 import { trackFeature } from "../lib/utils/analytics";
-import styles from "../Components/Wrapped/Wrapped.module.css";
-
-/** Shows the fixed-size card scaled down to the available width. */
-function ScaledPreview({ children }: { children: ReactNode }) {
-  const outer = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.5);
-
-  useLayoutEffect(() => {
-    const el = outer.current;
-    if (!el) return;
-    const update = () => setScale(el.clientWidth / CARD_WIDTH);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={outer} className={styles.preview} style={{ height: CARD_HEIGHT * scale }}>
-      <div className={styles.previewInner} style={{ transform: `scale(${scale})` }}>{children}</div>
-    </div>
-  );
-}
+import styles from "../Components/Wrapped/Story.module.css";
 
 export default function WrappedPage() {
   const { username = "" } = useParams<{ username: string }>();
@@ -42,10 +22,11 @@ export default function WrappedPage() {
   const winChain = useWinChain(username, games);
   const stats = useMemo(() => (loading ? null : WrappedService.compute(games, year)), [games, loading, year]);
 
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const siteUrl = window.location.host;
+  const accent = accentFor(stats?.topTimeClass ?? "blitz");
 
   useEffect(() => {
     document.title = `${username} · ${year} Wrapped`;
@@ -55,12 +36,12 @@ export default function WrappedPage() {
     if (stats) trackFeature("view_wrapped", username);
   }, [stats, username]);
 
-  const handleShare = async () => {
-    if (!cardRef.current) return;
-    setExporting(true);
-    setExportError(false);
+  const handleSave = async () => {
+    if (!exportRef.current) return;
+    setSaving(true);
+    setSaveError(false);
     try {
-      const blob = await renderPng(cardRef.current, CARD_WIDTH, CARD_HEIGHT);
+      const blob = await renderPng(exportRef.current, CARD_WIDTH, CARD_HEIGHT);
       const outcome = await shareOrDownload(
         blob,
         `${username}-${year}-chessstats.png`,
@@ -69,83 +50,56 @@ export default function WrappedPage() {
       );
       trackFeature(outcome === "shared" ? "share_wrapped" : "download_wrapped", username);
     } catch {
-      setExportError(true);
+      setSaveError(true);
     } finally {
-      setExporting(false);
+      setSaving(false);
     }
   };
 
-  const search = () => {
-    trackFeature("search_win_chain", username);
-    winChain.search();
-  };
-
-  const topBar = (
-    <div className={styles.topBar}>
-      <Link to={`/profile/${username}`} className={styles.backLink}>← Back to stats</Link>
-    </div>
-  );
-
-  if (loading) {
+  if (loading || !stats) {
     return (
-      <div className={styles.page}>
-        {topBar}
-        <div className={styles.progress} style={{ marginTop: "30vh" }}>
-          <div className={styles.spinner} />
-          <span>Unwrapping {username}'s {year}…</span>
+      <div className={styles.story} style={{ "--accent": accent } as CSSProperties}>
+        <BoardBackground accent={accent} />
+        <div className={styles.vignette} />
+        <div className={styles.center}>
+          {loading ? (
+            <>
+              <div className={styles.spinner} />
+              <p className={styles.sub}>Unwrapping {username}'s {year}…</p>
+            </>
+          ) : (
+            <>
+              <div className={styles.kicker}>{year} Wrapped</div>
+              <h1 className={styles.headline}>Not enough {year} games yet</h1>
+              <p className={styles.sub}>Wrapped needs at least {MIN_WRAPPED_GAMES} standard games played in {year}.</p>
+              <Link to={`/profile/${username}`} className={styles.ghost} style={{ marginTop: "1rem" }}>Back to stats</Link>
+            </>
+          )}
         </div>
       </div>
     );
   }
 
-  if (!stats) {
-    return (
-      <div className={styles.page}>
-        {topBar}
-        <section className={styles.panel} style={{ marginTop: "20vh", textAlign: "center" }}>
-          <h2 className={styles.panelTitle}>Not enough {year} games yet</h2>
-          <p className={styles.panelText}>
-            Wrapped needs at least {MIN_WRAPPED_GAMES} standard games played in {year}.
-          </p>
-        </section>
-      </div>
-    );
-  }
+  const cardProps = { username, stats, profile, country, chain: winChain.chain, siteUrl };
 
   return (
-    <div className={styles.page}>
-      {topBar}
-
-      <ScaledPreview>
-        <WrappedCard
-          ref={cardRef}
-          username={username}
-          stats={stats}
-          profile={profile}
-          country={country}
-          chain={winChain.chain}
-          siteUrl={siteUrl}
-        />
-      </ScaledPreview>
-
-      <div className={styles.actions}>
-        <button className={styles.primaryButton} onClick={handleShare} disabled={exporting}>
-          {exporting ? "Rendering…" : "Share / download image"}
-        </button>
-      </div>
-      {exportError && <p className={styles.note}>Couldn't create the image in this browser. A screenshot works too.</p>}
-
-      <WinChainPanel
-        chain={winChain.chain}
-        status={winChain.status}
-        progress={winChain.progress}
-        onSearch={search}
-        onKeepSearching={() => {
-          trackFeature("continue_win_chain", username);
-          winChain.keepSearching();
-        }}
+    <>
+      <WrappedStory
+        username={username}
+        stats={stats}
+        profile={profile}
+        accent={accent}
+        winChain={winChain}
+        card={<WrappedCard {...cardProps} />}
+        onSave={handleSave}
+        saving={saving}
+        saveError={saveError}
+        startAtCard={params.get("slide") === "card"}
       />
-      <p className={styles.note}>Your win chain appears on the card once it's found.</p>
-    </div>
+      {/* A still, full-size copy that the PNG export captures, untouched by the preview's tilt and scaling. */}
+      <div className={styles.exportStage} aria-hidden="true">
+        <WrappedCard ref={exportRef} {...cardProps} />
+      </div>
+    </>
   );
 }

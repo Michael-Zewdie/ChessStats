@@ -25,7 +25,7 @@ ChessStats is a web application for visualizing and analyzing Chess.com player s
 - **👨‍👧‍👦 Parent**: Players who have "adopted" you
 
 ### 🎁 Wrapped & Win Chain
-- **Year in review** (`/profile/{username}/wrapped`): games played, record, rating change, nemesis, victim, rival, best win, streaks and more for the current year, as a 1080×1350 card you can share or download as a PNG
+- **Year in review** (`/profile/{username}/wrapped`): an interactive story of your year (games per month, a rating line you can scrub, your record, flip cards for your nemesis, victim and rival, highlights) on a chessboard that lights up under your cursor, ending in a tilting 1080×1350 card you can share or save as a PNG
 - **🔗 Win chain to a GM**: "you beat A, who beat B, who beat GM C". Found on demand by following your best wins upward through other players' recent games (typically 2-5 hops, 10-30 seconds); the result is remembered and shown on the card
 
 ### Project Structure

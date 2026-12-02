@@ -54,7 +54,7 @@ export default function ChessStatsBoxMobile({ games, username }: ChessStatsBoxMo
       {username && (
         <div className={styles.feedbackContainer}>
           <Link to={`/profile/${username}/wrapped`} className="wrapped-entry-mobile">
-            🎁 Your {WrappedService.defaultYear()} Wrapped
+            <span aria-hidden="true">♞</span> Your {WrappedService.defaultYear()} Wrapped
           </Link>
         </div>
       )}

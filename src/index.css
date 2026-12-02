@@ -499,36 +499,43 @@ button:focus-visible {
   top: 0.75rem;
   right: 3.5rem;
   z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.35rem 0.8rem;
   border-radius: 6px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #fde68a;
-  background: rgba(251, 191, 36, 0.12);
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
   transition: all 0.2s ease;
 }
 .wrapped-entry:hover {
   color: #fff;
-  background: rgba(251, 191, 36, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
   transform: translateY(-1px);
 }
+.wrapped-entry .wrapped-knight { font-size: 1rem; line-height: 1; }
 
 .wrapped-entry-mobile {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   width: 100%;
   box-sizing: border-box;
   padding: 8px 12px;
   border-radius: 6px;
   font-weight: 600;
   font-size: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  border: 1px solid #fbbf24;
+  color: #f4f4f5;
+  background: #1f2937;
+  border: 1px solid #4b5563;
 }
-.wrapped-entry-mobile:hover { color: #fff; }
+.wrapped-entry-mobile:hover { color: #fff; border-color: #9ca3af; }
 
 @media (max-width: 767px) {
   .wrapped-entry { top: 0.5rem; right: 2.75rem; }

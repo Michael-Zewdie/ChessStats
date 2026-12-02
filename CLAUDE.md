@@ -69,9 +69,15 @@ src/
 - **WrappedService.ts**: Year-in-review stats for one UTC calendar year, reusing the FunStats services
 - **WinChainService.ts**: On-demand beam search for a chain of wins up to a GM (uses `/pub/titled/GM`); result cached in localStorage for 30 days. It reads other players' archives directly and deliberately does not write them to archiveCache, so a search can't evict the user's own cached history
 
+## Wrapped page
+
+- `WrappedStory` plays the year as slides (intro, games, rating, record, people, highlights, win chain, card) with ←/→ keys, swipe, a clickable progress bar and `?slide=card` to jump to the end
+- Accent color follows the player's main time control (`theme.ts`); gold is reserved for GMs
+- Cursor effects: `BoardBackground` (canvas chessboard that lights up under the pointer, ripples on click, ghost knight when idle), `TiltCard` (holographic tilt), `useMagnetic` (Next button), flip cards, spotlight tiles, scrubbable `Sparkline`. All respect `prefers-reduced-motion`
+
 ## Wrapped card
 
-- `WrappedCard` is laid out at a fixed 1080×1350 px and scaled down for preview; the PNG export (html-to-image, loaded on demand) renders it at full size
+- `WrappedCard` is laid out at a fixed 1080×1350 px and scaled down for preview; the PNG export (html-to-image, loaded on demand) captures a separate still copy rendered offscreen, so tilt and animations never end up in the image
 - Keep it inside 1350 px: long usernames shrink, chains of 3+ links use compact pills, chains over 4 links collapse the middle.
 
 ## Recent Changes

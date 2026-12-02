@@ -60,7 +60,7 @@ export function MonthlyStatsBox({ chartData, timeClassStats, profile, country, u
       <FeedbackIcon onClick={() => setIsFeedbackModalOpen(true)} />
       {username && (
         <Link to={`/profile/${username}/wrapped`} className="wrapped-entry">
-          🎁 {WrappedService.defaultYear()} Wrapped
+          <span className="wrapped-knight" aria-hidden="true">♞</span> {WrappedService.defaultYear()} Wrapped
         </Link>
       )}
       

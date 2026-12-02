@@ -12,6 +12,14 @@ import { WinStreakService } from './FunStats/WinStreakService';
 
 export const MIN_WRAPPED_GAMES = 10;
 
+export interface HeadToHead {
+  opponent: string;
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
 export interface WrappedStats {
   year: number;
   totalGames: number;
@@ -24,14 +32,31 @@ export interface WrappedStats {
   ratingStart: number;
   ratingEnd: number;
   ratingPeak: number;
+  /** Last rating of each day played in the top time class, oldest first. */
+  ratingSeries: { date: string; rating: number }[];
+  /** Games per month, January first. */
+  gamesByMonth: number[];
   bestWin: ReturnType<typeof BestWinService.findBestWin>;
-  nemesis: { opponent: string; losses: number } | null;
-  victim: { opponent: string; wins: number } | null;
-  rival: { opponent: string; games: number } | null;
+  nemesis: HeadToHead | null;
+  victim: HeadToHead | null;
+  rival: HeadToHead | null;
   longestWinStreak: number;
   busiestDay: { date: string; games: number } | null;
   playingDays: number;
   topChild: AdoptionRelationship | null;
+}
+
+function headToHead(games: ChessGame[], opponent: string | null): HeadToHead | null {
+  if (!opponent) return null;
+  const record = { opponent, games: 0, wins: 0, losses: 0, draws: 0 };
+  for (const g of games) {
+    if (g.opponent !== opponent) continue;
+    record.games++;
+    if (g.result === 'win') record.wins++;
+    else if (g.result === 'loss') record.losses++;
+    else record.draws++;
+  }
+  return record;
 }
 
 export class WrappedService {
@@ -67,6 +92,11 @@ export class WrappedService {
     const rival = RivalService.calculate(games);
     const dedication = DedicationService.calculate(games);
 
+    const lastRatingByDay = new Map<string, number>();
+    for (const g of topGames) lastRatingByDay.set(g.date.slice(0, 10), g.userRating);
+    const gamesByMonth = new Array<number>(12).fill(0);
+    for (const g of games) gamesByMonth[Number(g.date.slice(5, 7)) - 1]++;
+
     return {
       year,
       totalGames: games.length,
@@ -79,10 +109,12 @@ export class WrappedService {
       ratingStart: topGames[0].userRating,
       ratingEnd: topGames[topGames.length - 1].userRating,
       ratingPeak: topGames.reduce((peak, g) => Math.max(peak, g.userRating), 0),
+      ratingSeries: [...lastRatingByDay].map(([date, rating]) => ({ date, rating })),
+      gamesByMonth,
       bestWin: BestWinService.findBestWin(games),
-      nemesis: nemesis.nemesisOpponent ? { opponent: nemesis.nemesisOpponent, losses: nemesis.lossesToNemesis } : null,
-      victim: victim.victimOpponent ? { opponent: victim.victimOpponent, wins: victim.winsAgainstVictim } : null,
-      rival: rival.rival ? { opponent: rival.rival, games: rival.totalGamesWithRival } : null,
+      nemesis: headToHead(games, nemesis.nemesisOpponent),
+      victim: headToHead(games, victim.victimOpponent),
+      rival: headToHead(games, rival.rival),
       longestWinStreak: WinStreakService.calculate(games).longestWinStreak,
       busiestDay: dedication.dateOfMaxGames ? { date: dedication.dateOfMaxGames, games: dedication.maxGamesInOneDay } : null,
       playingDays: dedication.totalPlayingDays,
