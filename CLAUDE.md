@@ -78,7 +78,7 @@ src/
 ## Wrapped card
 
 - `WrappedCard` is laid out at a fixed 1080×1350 px and scaled down for preview; the PNG export (html-to-image, loaded on demand) captures a separate still copy rendered offscreen, so tilt and animations never end up in the image
-- Keep it inside 1350 px: long usernames shrink, chains of 3+ links use compact pills, chains over 4 links collapse the middle.
+- Keep it plain (type, whitespace, one accent color, no boxes) and inside 1350 px: long usernames and long GM names shrink, the chain path stays on one line (middle collapses past 4 links, names ellipsize, the GM never does). There is ~30 px of slack for font differences; re-measure after layout changes
 
 ## Recent Changes
 
