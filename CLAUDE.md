@@ -74,6 +74,15 @@ src/
 - **WrappedService.ts**: Year-in-review stats for one UTC calendar year, reusing the FunStats services
 - **WinChainService.ts**: On-demand beam search for a chain of wins up to a GM (uses `/pub/titled/GM`); result cached in localStorage for 30 days. It reads other players' archives directly and deliberately does not write them to archiveCache, so a search can't evict the user's own cached history
 
+## HUD dashboard (branch claude/hud-dashboard)
+
+- `/profile/:username` renders `Pages/HudDashboard.tsx`; the previous dashboard is lazy-loaded at `/profile/:username/classic` (keeps Recharts out of the main bundle)
+- `HudService.build` computes everything the HUD shows from the same FunStats services as the classic view, so numbers match; tests in `__tests__/hud.test.ts`
+- `GameService.progress` (EventTarget, "progress" events) reports months total/done/cached; `useLoadProgress` feeds the boot screen
+- Components in `Components/Hud/`: `ArcReactor` (rings per time control, scale = max(3000, best rounded up to 500)), `Telemetry` (scrubbable chart, `compact` on phones), `Radar` (distance = your score vs them, closer = they beat you), `BootSequence`, `HudCursor` (reticle + lock-on to `[data-lock]` on mouse devices; touch pings + vibration elsewhere), `HudParts` (panels, top bar, readouts, combat log, ticker, Wrapped CTA)
+- Mobile order is set with CSS `order` (`.oReactor`…`.oLog`); columns are `display: contents` below 1000px
+- Optional sounds (`hudTheme.blip`) are off by default; tilt parallax (`useDeviceTilt`) needs a tap on iOS
+
 ## Wrapped page
 
 - `WrappedStory` plays the year as slides (intro, games, rating, record, people, highlights, win chain, card) with ←/→ keys, swipe, a clickable progress bar and `?slide=card` to jump to the end
