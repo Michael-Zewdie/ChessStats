@@ -43,6 +43,7 @@ src/
 │   ├── ChessStatsBox/      # Fun statistics dashboard
 │   ├── InputUserName/      # Username input component  
 │   ├── MonthlyStats/       # Rating progression charts
+│   ├── Aura/               # Aura design: orb, chart, sheet, hints, easter eggs
 │   └── Wrapped/            # Year-in-review card and win chain panel
 ├── hooks/                  # Custom React hooks (useChessGames, useChessProfile, etc.)
 ├── lib/
@@ -73,6 +74,24 @@ src/
 - **FunStats/ services**: Individual statistic calculations (BestWin, Nemesis, Rival, etc.)
 - **WrappedService.ts**: Year-in-review stats for one UTC calendar year, reusing the FunStats services
 - **WinChainService.ts**: On-demand beam search for a chain of wins up to a GM (uses `/pub/titled/GM`); result cached in localStorage for 30 days. It reads other players' archives directly and deliberately does not write them to archiveCache, so a search can't evict the user's own cached history
+
+## Aura design (prototype, not on main)
+
+- Default look on this branch: `/` is `Pages/AuraLanding.tsx`, `/profile/:username` is `Pages/AuraProfile.tsx`. The HUD is lazy-loaded at `/profile/:username/hud`, the old dashboard at `/profile/:username/classic`
+- Principles: one idea per screen (the orb is your rating, the rest is a tap away), plain words over jargon, one accent color (follows the time control, gold for GMs), 8px grid, tap targets of 44px or more, everything responds to touch, `prefers-reduced-motion` respected
+- Numbers come from `HudService.build`, so they match the HUD and classic views. "In 30 days" is the change since the last rating at least 30 days before the latest one
+- Components in `Components/Aura/`: `Orb` (leans toward the pointer, tap, long press), `AuraChart` (drag to read, 3M/1Y/All, long ranges thinned to ~80 points, last rating per slice), `AuraLoading` (progress ring from `useLoadProgress`), `parts.tsx` (Segment, Hint, Sheet, Toast), `auraUtils.ts` (`useOnce` one-time hints in localStorage, `burstPieces`, `useKonami`)
+- Easter eggs: typing an opening move (e4, d4, ...) on the landing page gets a reply; leave the landing page idle 12s and a knight hops across; long-press any orb for a burst of pieces; tap the profile orb 7 times quickly or type ↑↑↓↓←→←→BA for Grandmaster (gold) mode; a win streak of 3+ sets the orb on fire
+- `:global(#root):has(.aura)` switches #root to `overflow-x: clip`, because `hidden` makes #root a scroll box and breaks the sticky desktop hero
+
+## HUD dashboard (branch claude/hud-dashboard)
+
+- On the HUD branch `/profile/:username` renders `Pages/HudDashboard.tsx` (on the Aura branch it's at `/profile/:username/hud`); the previous dashboard is lazy-loaded at `/profile/:username/classic` (keeps Recharts out of the main bundle)
+- `HudService.build` computes everything the HUD shows from the same FunStats services as the classic view, so numbers match; tests in `__tests__/hud.test.ts`
+- `GameService.progress` (EventTarget, "progress" events) reports months total/done/cached; `useLoadProgress` feeds the boot screen
+- Components in `Components/Hud/`: `ArcReactor` (rings per time control, scale = max(3000, best rounded up to 500)), `Telemetry` (scrubbable chart, `compact` on phones), `Radar` (distance = your score vs them, closer = they beat you), `BootSequence`, `HudCursor` (reticle + lock-on to `[data-lock]` on mouse devices; touch pings + vibration elsewhere), `HudParts` (panels, top bar, readouts, combat log, ticker, Wrapped CTA)
+- Mobile order is set with CSS `order` (`.oReactor`…`.oLog`); columns are `display: contents` below 1000px
+- Optional sounds (`hudTheme.blip`) are off by default; tilt parallax (`useDeviceTilt`) needs a tap on iOS
 
 ## Wrapped page
 

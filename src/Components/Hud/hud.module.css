@@ -1,0 +1,565 @@
+/* Tactical HUD. Mobile first; a three-column cockpit from 1000px up. */
+
+.hud {
+  --cyan: #22e1ff;
+  --amber: #ffb547;
+  --red: #ff4d6d;
+  --green: #34f5a4;
+  --violet: #b388ff;
+  --text: #d9f7ff;
+  --muted: #6c9fb2;
+  --faint: #33586a;
+  --line: rgba(34, 225, 255, 0.28);
+  --panel: rgba(3, 17, 27, 0.66);
+  --accent: var(--cyan);
+  --px: 0px;
+  --py: 0px;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--text);
+  background: radial-gradient(1200px 800px at 50% -10%, #06263a 0%, #020910 55%, #010407 100%);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  text-align: left; /* the app's global styles center #root */
+  -webkit-tap-highlight-color: transparent;
+}
+.hud a { color: var(--accent); }
+.hud button { font-family: inherit; }
+
+.mono {
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.glow { text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+/* ---------- Background layers ---------- */
+
+.bgGrid, .bgScan, .bgVignette {
+  position: fixed;
+  inset: -40px;
+  pointer-events: none;
+  z-index: 0;
+}
+.bgGrid {
+  background-image:
+    linear-gradient(rgba(34, 225, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 225, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(34, 225, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 225, 255, 0.03) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+  transform: translate3d(calc(var(--px) * -1.5), calc(var(--py) * -1.5), 0);
+  transition: transform 0.25s ease-out;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 85%);
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 85%);
+}
+.bgScan {
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  animation: scanDrift 8s linear infinite;
+  z-index: 5;
+}
+.bgVignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+  z-index: 5;
+}
+@keyframes scanDrift { to { transform: translateY(24px); } }
+
+/* ---------- Layout ---------- */
+
+.layout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 12px calc(56px + env(safe-area-inset-bottom));
+  max-width: 1480px;
+  margin: 0 auto;
+  transform: translate3d(var(--px), var(--py), 0);
+  transition: transform 0.25s ease-out;
+}
+.col { display: contents; }
+
+@media (min-width: 1000px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(340px, 390px) minmax(0, 1fr) minmax(330px, 380px);
+    grid-template-areas: "top top top" "left mid right";
+    align-items: start;
+    padding: 16px 18px 64px;
+    gap: 16px;
+  }
+  .top { grid-area: top; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .colLeft { grid-area: left; }
+  .colMid { grid-area: mid; }
+  .colRight { grid-area: right; }
+}
+
+/* Mobile order: reactor, readouts, Wrapped, telemetry, radar, combat log */
+.oReactor { order: 1; }
+.oKpis { order: 2; }
+.oCta { order: 3; }
+.oTele { order: 4; }
+.oRadar { order: 5; }
+.oLog { order: 6; }
+
+/* ---------- Panels ---------- */
+
+.panel {
+  position: relative;
+  padding: 14px 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: powerOn 0.9s steps(1, end) both, rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 120ms), calc(var(--d, 0) * 120ms);
+  min-width: 0;
+}
+.panel::before, .panel::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+.panel::before { top: 6px; right: 6px; border-left: 0; border-bottom: 0; }
+.panel::after { bottom: 6px; left: 6px; border-right: 0; border-top: 0; }
+
+.panelHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.panelTitle { color: var(--accent); font-weight: 700; }
+.panelTitle::before { content: "◢ "; }
+.panelMeta { color: var(--muted); letter-spacing: 0.12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@keyframes powerOn {
+  0% { opacity: 0; }
+  10% { opacity: 0.8; }
+  14% { opacity: 0.1; }
+  22% { opacity: 1; }
+  26% { opacity: 0.35; }
+  34%, 100% { opacity: 1; }
+}
+@keyframes rise {
+  from { transform: translateY(14px) scale(0.985); filter: brightness(1.8); }
+  to { transform: none; filter: none; }
+}
+
+/* ---------- Top bar ---------- */
+
+.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(34, 225, 255, 0.08), transparent 70%);
+  animation: rise 0.6s ease both;
+}
+.topAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
+  flex-shrink: 0;
+  background: #071b27;
+}
+.callsign { min-width: 0; flex: 1; }
+.callsignLabel { font-size: 10px; letter-spacing: 0.3em; color: var(--muted); }
+.callsignName {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--green);
+}
+.status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 1.6s ease-in-out infinite;
+}
+@keyframes blink { 50% { opacity: 0.25; } }
+
+.chipBtn {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(34, 225, 255, 0.06);
+  color: var(--text);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chipBtn:hover { border-color: var(--accent); color: #fff; background: rgba(34, 225, 255, 0.14); }
+.chipOn { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 12px rgba(34, 225, 255, 0.25); }
+.topActions { display: flex; gap: 6px; flex-shrink: 0; }
+@media (max-width: 420px) { .topActions .hideSmall { display: none; } }
+
+/* ---------- Reactor ---------- */
+
+.reactorWrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+.reactor { width: min(100%, 380px); aspect-ratio: 1; display: block; overflow: visible; }
+.spinSlow { transform-origin: 200px 200px; animation: spin 60s linear infinite; }
+.spinRev { transform-origin: 200px 200px; animation: spin 38s linear infinite reverse; }
+.spinFast { transform-origin: 200px 200px; animation: spin 9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.ringArc {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-width 0.25s ease, opacity 0.25s ease;
+  animation: arcIn 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 160ms + 350ms);
+}
+@keyframes arcIn { from { stroke-dasharray: 0 100; } }
+.ringHit { fill: none; stroke: transparent; cursor: pointer; pointer-events: stroke; }
+.core { animation: corePulse 2.8s ease-in-out infinite; transform-origin: 200px 200px; }
+@keyframes corePulse { 50% { opacity: 0.55; transform: scale(0.96); } }
+
+.classChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.classChip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--faint);
+  background: rgba(3, 17, 27, 0.8);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.classChip b { font-size: 14px; color: var(--text); letter-spacing: 0; }
+.classChipOn { border-color: var(--chip); color: var(--chip); background: color-mix(in srgb, var(--chip) 12%, rgba(3, 17, 27, 0.9)); }
+.classChipOn b { color: #fff; }
+
+/* ---------- KPI readouts ---------- */
+
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kpi { padding: 10px 12px; border-left: 2px solid var(--accent); background: rgba(34, 225, 255, 0.04); }
+.kpiLabel { font-size: 10px; letter-spacing: 0.22em; color: var(--muted); text-transform: uppercase; }
+.kpiValue { font-size: 26px; font-weight: 700; margin-top: 4px; line-height: 1.1; }
+.kpiSub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.kpiBar { height: 3px; margin-top: 8px; background: rgba(34, 225, 255, 0.12); overflow: hidden; }
+.kpiBar span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transform-origin: left; animation: barIn 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both 0.6s; }
+@keyframes barIn { from { transform: scaleX(0); } }
+
+/* ---------- Telemetry chart ---------- */
+
+.ranges { display: flex; gap: 6px; }
+.chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chartLine { animation: draw 1.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.chartArea { animation: fadeIn 1s ease 0.9s both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.readout b { color: var(--text); font-weight: 600; }
+.readoutBig { font-size: 22px; color: #fff !important; }
+
+/* ---------- Radar ---------- */
+
+.radar { width: min(100%, 340px); aspect-ratio: 1; margin: 0 auto; display: block; overflow: visible; }
+.sweep { transform-origin: 160px 160px; animation: spin 4s linear infinite; }
+.blip { cursor: pointer; }
+.blipPing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 4s ease-out infinite;
+  opacity: 0;
+}
+@keyframes ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  25% { transform: scale(2.8); opacity: 0; }
+  100% { opacity: 0; }
+}
+.target {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  font-size: 12px;
+}
+.targetName { font-size: 18px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 6px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+.threat { font-size: 11px; letter-spacing: 0.18em; font-weight: 700; align-self: center; }
+.record { grid-column: 1 / -1; color: var(--muted); }
+.record b { color: var(--text); }
+
+/* ---------- Combat log ---------- */
+
+.log { display: grid; gap: 2px; }
+@media (min-width: 640px) { .log { grid-template-columns: 1fr 1fr; gap: 2px 18px; } }
+.logRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(34, 225, 255, 0.1);
+  min-width: 0;
+}
+.logLabel { font-size: 10px; letter-spacing: 0.22em; color: var(--muted); text-transform: uppercase; }
+.logValue { font-size: 15px; font-weight: 700; color: #fff; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.logSub { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
+.logSub a { color: var(--accent); }
+.blocks { display: flex; gap: 2px; margin-top: 6px; grid-column: 1 / -1; }
+.blocks span { flex: 1; max-width: 10px; height: 6px; background: var(--accent); opacity: 0.9; }
+
+/* ---------- Wrapped call to action ---------- */
+
+.cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  color: #fff;
+  text-decoration: none;
+  border: 1px solid var(--amber);
+  background: linear-gradient(110deg, rgba(255, 181, 71, 0.16), rgba(255, 181, 71, 0.04) 60%, rgba(34, 225, 255, 0.08));
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  animation: ctaPulse 2.4s ease-in-out infinite;
+  overflow: hidden;
+}
+.cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sheen 3.2s ease-in-out infinite;
+}
+.cta:hover { color: #fff; filter: brightness(1.15); }
+.ctaKicker { font-size: 10px; letter-spacing: 0.28em; color: var(--amber); }
+.ctaTitle { font-size: 18px; font-weight: 800; letter-spacing: 0.04em; margin-top: 2px; }
+.ctaArrow { font-size: 22px; color: var(--amber); }
+@keyframes ctaPulse { 50% { box-shadow: inset 0 0 26px rgba(255, 181, 71, 0.35); } }
+@keyframes sheen { 60%, 100% { transform: translateX(120%); } }
+
+/* ---------- Ticker ---------- */
+
+.ticker {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 6;
+  height: 34px;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: rgba(1, 8, 13, 0.92);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tickerTrack { display: inline-flex; gap: 48px; padding-left: 48px; animation: tick var(--dur, 60s) linear infinite; }
+.ticker:hover .tickerTrack { animation-play-state: paused; }
+.tickerTrack b { color: var(--accent); font-weight: 600; }
+@keyframes tick { to { transform: translateX(-50%); } }
+
+/* ---------- Boot sequence ---------- */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, rgba(6, 38, 58, 0.95), rgba(1, 4, 7, 0.98) 70%);
+  transition: opacity 0.6s ease, transform 0.6s ease, filter 0.6s ease;
+  text-align: left;
+}
+.bootOut { opacity: 0; transform: scale(1.08); filter: blur(6px); pointer-events: none; }
+.bootReticle { width: 150px; height: 150px; overflow: visible; }
+.bootLines {
+  width: min(100%, 460px);
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.bootLine {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: typeIn 0.45s steps(24, end) both;
+}
+.bootLine b { color: var(--accent); font-weight: 600; }
+.bootOk { color: var(--green) !important; }
+@keyframes typeIn { from { max-width: 0; } to { max-width: 100%; } }
+.bootBar { width: min(100%, 460px); height: 4px; background: rgba(34, 225, 255, 0.12); overflow: hidden; }
+.bootBar span { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: width 0.3s ease; }
+
+/* ---------- Cursor and touch ---------- */
+
+.fineCursor, .fineCursor * { cursor: none !important; }
+.reticle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  pointer-events: none;
+  will-change: transform;
+}
+.reticleDot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+.reticleRing {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+.reticleRing::before, .reticleRing::after {
+  content: "";
+  position: absolute;
+  background: var(--accent);
+}
+.reticleRing::before { left: 50%; top: -6px; width: 1px; height: 46px; transform: translateX(-50%); opacity: 0.5; }
+.reticleRing::after { top: 50%; left: -6px; height: 1px; width: 46px; transform: translateY(-50%); opacity: 0.5; }
+.reticleCoords {
+  position: absolute;
+  left: 22px;
+  top: 14px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  opacity: 0.8;
+  white-space: nowrap;
+}
+.lockBox {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 99;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.18s ease, height 0.18s ease, opacity 0.15s ease;
+}
+.lockOn { opacity: 1; }
+.lockBox i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+.lockBox i:nth-child(1) { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
+.lockBox i:nth-child(2) { right: -6px; top: -6px; border-left: 0; border-bottom: 0; }
+.lockBox i:nth-child(3) { left: -6px; bottom: -6px; border-right: 0; border-top: 0; }
+.lockBox i:nth-child(4) { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+.lockLabel {
+  position: absolute;
+  left: -6px;
+  top: -22px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.touchPing {
+  position: fixed;
+  z-index: 100;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  animation: touchPing 0.7s ease-out forwards;
+}
+@keyframes touchPing {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(5); opacity: 0; }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .bgScan, .spinSlow, .spinRev, .spinFast, .sweep, .core, .blipPing, .cta, .cta::after, .tickerTrack,
+  .status::before, .panel, .top, .ringArc, .chartLine, .chartArea, .bootLine, .kpiBar span {
+    animation: none !important;
+  }
+  .layout, .bgGrid { transform: none !important; }
+}
+
+/* The reticle is for mouse users only */
+@media (hover: none), (pointer: coarse) {
+  .reticle, .lockBox { display: none; }
+}

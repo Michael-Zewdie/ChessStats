@@ -5,6 +5,18 @@ import { isArchiveFinal, readCachedMonths, writeCachedMonths, type CachedMonths 
 const MAX_PARALLEL_MONTH_REQUESTS = 8;
 const RESULT_TTL_MS = 5 * 60 * 1000;
 
+/** Download progress for one player, broadcast on GameService.progress as a "progress" CustomEvent. */
+export interface LoadProgress {
+  username: string;
+  /** Months listed by Chess.com. */
+  total: number;
+  /** Months available so far (cached + downloaded). */
+  done: number;
+  /** Months served from the browser cache. */
+  cached: number;
+  finished: boolean;
+}
+
 interface LoadResult {
   games: ChessGame[];
   /** False when some archive could not be downloaded, so the result shouldn't be reused. */
@@ -18,6 +30,12 @@ interface LoadResult {
 export class GameService {
   private static readonly BASE_URL = `${CHESS_COM_API}/player`;
   private static readonly results = new Map<string, { expires: number; promise: Promise<ChessGame[]> }>();
+  /** Listen for "progress" events (detail: LoadProgress) to show download progress. */
+  static readonly progress = new EventTarget();
+
+  private static emit(detail: LoadProgress) {
+    this.progress.dispatchEvent(new CustomEvent<LoadProgress>("progress", { detail }));
+  }
 
   static async fetchGameArchives(username: string): Promise<string[]> {
     try {
@@ -127,6 +145,9 @@ export class GameService {
 
       const isCached = (url: string) => !!cached[url] && isArchiveFinal(url, now);
       const toDownload = archives.filter((url) => !isCached(url));
+      const cachedCount = archives.length - toDownload.length;
+      let done = cachedCount;
+      this.emit({ username: userLc, total: archives.length, done, cached: cachedCount, finished: false });
 
       let complete = archives.length > 0;
       const downloaded = new Map<string, ChessGame[]>();
@@ -134,7 +155,9 @@ export class GameService {
         const raw = await this.fetchMonthlyGames(url);
         if (raw) downloaded.set(url, this.toChessGames(raw, userLc, now));
         else complete = false;
+        this.emit({ username: userLc, total: archives.length, done: ++done, cached: cachedCount, finished: false });
       });
+      this.emit({ username: userLc, total: archives.length, done, cached: cachedCount, finished: true });
 
       // Remember every finished month we now hold, and drop months no longer listed.
       const toCache: CachedMonths = {};
