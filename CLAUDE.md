@@ -89,7 +89,8 @@ src/
 ## Analytics
 
 - `trackEvent` sends to GA4 whenever gtag is loaded in production (index.html always loads it), even without `VITE_GA4_MEASUREMENT_ID`; dev stays quiet unless that variable is set. Page views are unchanged
-- The dashboard "2026 Wrapped" button sends `wrapped_button_click` (label `desktop` / `mobile`); the Wrapped page sends `view_wrapped`, `finish_wrapped`, `download_wrapped` / `share_wrapped`, `search_win_chain`, `continue_win_chain`
+- The dashboard "2026 Wrapped" button sends `wrapped_button_click` (params `placement` = desktop / mobile, `chess_username`); the Wrapped page sends `view_wrapped`, `finish_wrapped`, `download_wrapped` / `share_wrapped`, `search_win_chain`, `continue_win_chain`
+- Every event about a player carries `chess_username` (lowercase), including `search_user` and `view_profile`. GA4 needs it registered once as an event-scoped custom dimension before reports show it
 
 ## Recent Changes
 

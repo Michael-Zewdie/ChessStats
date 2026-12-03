@@ -23,6 +23,7 @@ export const trackEvent = (event: AnalyticsEvent): void => {
       event_category: event.category,
       event_label: event.label,
       value: event.value,
+      ...event.params,
     });
     
     if (import.meta.env.DEV) console.log('Analytics event tracked:', event);
@@ -55,6 +56,7 @@ export const trackUserSearch = (username: string): void => {
     action: 'search_user',
     category: 'chess_stats',
     label: username.toLowerCase(),
+    params: { chess_username: username.trim().toLowerCase() },
   };
   trackEvent(event);
 };
@@ -64,6 +66,7 @@ export const trackProfileView = (username: string): void => {
     action: 'view_profile',
     category: 'chess_stats',
     label: username.toLowerCase(),
+    params: { chess_username: username.trim().toLowerCase() },
   };
   trackEvent(event);
 };
@@ -85,12 +88,23 @@ export const trackError = (errorType: string, errorMessage?: string): void => {
   };
   trackEvent(event);
 };
-// Wrapped page and win chain usage (view_wrapped, share_wrapped, search_win_chain, ...).
-export const trackFeature = (action: string, label: string): void => {
-  trackEvent({ action, category: 'chess_stats', label: label.toLowerCase() });
+
+// Every event about a player carries its username as `chess_username` (lowercase). To see usernames in
+// GA4 reports, register it once: Admin > Custom definitions > Create custom dimension, scope Event,
+// event parameter `chess_username`. GA4 only fills it in for events sent after that.
+
+/** Wrapped page and win chain usage (view_wrapped, share_wrapped, search_win_chain, ...); label is the username. */
+export const trackFeature = (action: string, username: string): void => {
+  const name = username.trim().toLowerCase();
+  trackEvent({ action, category: 'chess_stats', label: name, params: { chess_username: name } });
 };
 
-/** The "2026 Wrapped" button on the dashboard. Label says where it was clicked: desktop or mobile. */
-export const trackWrappedButtonClick = (placement: 'desktop' | 'mobile'): void => {
-  trackEvent({ action: 'wrapped_button_click', category: 'chess_stats', label: placement });
+/** The "2026 Wrapped" button on the dashboard: which player's Wrapped, opened from desktop or mobile. */
+export const trackWrappedButtonClick = (placement: 'desktop' | 'mobile', username: string): void => {
+  trackEvent({
+    action: 'wrapped_button_click',
+    category: 'chess_stats',
+    label: placement,
+    params: { placement, chess_username: username.trim().toLowerCase() },
+  });
 };

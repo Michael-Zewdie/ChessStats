@@ -24,7 +24,7 @@ export function WrappedEntryButton({ username, placement }: { username: string; 
       to={`/profile/${username}/wrapped`}
       className={`wrapped-entry wrapped-entry--${placement}${seen ? " wrapped-entry--seen" : ""}`}
       onClick={() => {
-        trackWrappedButtonClick(placement);
+        trackWrappedButtonClick(placement, username);
         try {
           localStorage.setItem(seenKey(year), "1");
         } catch {

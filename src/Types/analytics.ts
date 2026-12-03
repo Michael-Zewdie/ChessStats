@@ -3,6 +3,8 @@ export interface AnalyticsEvent {
   category: string;
   label?: string;
   value?: number;
+  /** Extra GA4 event parameters. Register them as custom dimensions in GA4 to report on them. */
+  params?: Record<string, string | number>;
 }
 
 export interface ChessStatsEvent extends AnalyticsEvent {
