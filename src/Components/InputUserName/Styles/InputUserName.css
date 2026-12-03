@@ -90,6 +90,42 @@ input {
 }
 
 
+/* Submit button: a tappable target for phones whose keyboard Enter key doesn't submit */
+.searchSubmit {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  color: #fff;
+  background: linear-gradient(135deg, rgb(2, 27, 250), #c026d3);
+  box-shadow: 0 0 14px rgba(192, 38, 211, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.searchSubmit:hover { border: 0; box-shadow: 0 0 22px rgba(192, 38, 211, 0.85); }
+.searchSubmit:active { transform: scale(0.94); }
+.searchSubmit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.searchSubmit:disabled { cursor: progress; }
+.searchSubmitIdle { opacity: 0.45; box-shadow: none; }
+
+.searchSpinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  animation: search-spin 0.75s linear infinite;
+}
+@keyframes search-spin { to { transform: rotate(360deg); } }
+
 /* Rotating gradient border on hover */
 @keyframes rotate-colors {
   to { transform: rotate(360deg); }
@@ -110,7 +146,7 @@ input {
   }
   
   input {
-    font-size: 0.9rem;
+    font-size: 16px; /* under 16px, iOS Safari zooms in on focus */
   }
   
   .searchContainer {
@@ -128,15 +164,22 @@ input {
 
 @media (max-width: 480px) {
   #poda {
-    max-width: 320px;
-    height: 55px;
+    max-width: 340px;
+    height: 58px;
+  }
+
+  .searchSubmit {
+    width: 44px;
+    height: 44px;
   }
   
   input {
-    font-size: 0.85rem;
+    font-size: 16px;
   }
   
   .searchContainer {
     padding: 0 0.5rem;
   }
 }
+.searchSubmit:focus:not(:focus-visible) { outline: none; }
+.searchContainer input { min-width: 0; }
