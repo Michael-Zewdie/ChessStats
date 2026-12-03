@@ -37,6 +37,8 @@ export interface RawChessProfile {
   verified: boolean;
   league: string;
   streaming_platforms: string[];
+  /** Chess title, e.g. "GM", "IM", "FM"; absent for untitled players. */
+  title?: string;
 }
 
 // ========================================
@@ -64,6 +66,7 @@ export interface ChessProfile {
   country: string;
   status: string;
   streaming_platforms: string[];
+  title?: string;
 }
 
 export interface GameRecord {

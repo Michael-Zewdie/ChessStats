@@ -32,5 +32,6 @@ export function toChessProfile(raw: rawChessProfile): ChessProfile {
     country: raw.country ?? "",
     status: raw.status ?? "basic",
     streaming_platforms: Array.isArray(raw.streaming_platforms) ? raw.streaming_platforms : [],
+    ...(raw.title ? { title: raw.title } : {}),
   };
 }
