@@ -13,7 +13,7 @@ const DB_NAME = 'chessstats';
 const STORE = 'archives';
 // Bump when ChessGame's shape or the raw-game -> ChessGame mapping changes,
 // so stale entries are ignored instead of being served.
-const SCHEMA_VERSION = 2; // 2: aborted games dropped, endReason added
+const SCHEMA_VERSION = 3; // 2: aborted games dropped, endReason added. 3: color, opening and move facts added
 const MAX_PLAYERS = 25;
 const MAX_ENTRY_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 // Grace period after a month ends before its archive is treated as final.

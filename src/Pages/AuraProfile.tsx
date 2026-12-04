@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ErrorPage from "./ErrorPage";
 import { useChessGames } from "../hooks/useChessGames";
@@ -15,7 +15,12 @@ import type { ChessGame } from "../Types/index";
 import { Orb } from "../Components/Aura/Orb";
 import { AuraChart } from "../Components/Aura/AuraChart";
 import { AuraLoading } from "../Components/Aura/AuraLoading";
-import { Hint, Segment, Sheet, Toast } from "../Components/Aura/parts";
+import { Backdrop, Hint, Rolling, Segment, Sheet, Toast } from "../Components/Aura/parts";
+import { ColorDuel, MindCard, OpeningBook, PlayClock, PromotionBar, RanksSheet } from "../Components/Aura/ChessCards";
+import { DiscoveryTiles } from "../Components/Aura/Discoveries";
+import { buildTiles } from "../Components/Aura/tiles";
+import { rankFor } from "../Components/Aura/chess";
+import { DiscoveryService } from "../lib/services/DiscoveryService";
 import { burstPieces, useKonami, useOnce } from "../Components/Aura/auraUtils";
 import { CountUp } from "../Components/Wrapped/CountUp";
 import { accentFor, cap, fmt, plural, shortDate, GM_GOLD } from "../Components/Wrapped/theme";
@@ -59,6 +64,7 @@ export default function AuraProfile() {
   const [selected, setSelected] = useState<TimeClass | null>(null);
   const [showBest, setShowBest] = useState(false);
   const [person, setPerson] = useState<OpponentContact | null>(null);
+  const [ranksOpen, setRanksOpen] = useState(false);
   const [gmMode, setGmMode] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const taps = useRef<number[]>([]);
@@ -68,6 +74,8 @@ export default function AuraProfile() {
     () => (loading || !games.length ? null : HudService.build(games, stats)),
     [games, loading, stats]
   );
+  const discoveries = useMemo(() => (model ? DiscoveryService.build(games) : null), [model, games]);
+  const tiles = useMemo(() => (model && discoveries ? buildTiles(discoveries, model) : []), [model, discoveries]);
   const active = model?.classes.find((c) => c.key === selected) ?? [...(model?.classes ?? [])].sort((a, b) => b.games - a.games)[0];
   // One card per person: if the same opponent is, say, your nemesis and your rival, they appear once.
   const people = useMemo(() => {
@@ -127,7 +135,7 @@ export default function AuraProfile() {
   if (!model || !active) {
     return (
       <div className={s.aura} style={root}>
-        <div className={s.aurora} aria-hidden="true"><span /><span /><span /></div>
+        <Backdrop />
         <AuraLoading progress={progress} />
       </div>
     );
@@ -150,10 +158,12 @@ export default function AuraProfile() {
   const name = profile?.username || username;
   const since = model.totals.firstGame ? new Date(model.totals.firstGame).getUTCFullYear() : null;
   const label = cap(active.key);
+  const piece = rankFor(showBest ? active.best : active.current).rank;
+  const d = discoveries;
 
   return (
     <div className={s.aura} style={root} data-gm={gold}>
-      <div className={s.aurora} aria-hidden="true"><span /><span /><span /></div>
+      <Backdrop />
       <Toast message={toast} />
 
       <div className={s.shell}>
@@ -181,8 +191,9 @@ export default function AuraProfile() {
             onTap={onOrbTap}
             onLongPress={(x, y) => burstPieces(x, y)}
           >
+            <div key={piece.glyph} className={`${s.orbPiece} ${s.promote}`} aria-hidden="true">{piece.glyph}</div>
             <div className={`${s.orbValue} ${s.num}`}>
-              <CountUp key={`${active.key}-${showBest}`} value={showBest ? active.best : active.current} duration={900} />
+              <Rolling value={showBest ? active.best : active.current} />
             </div>
             <div className={s.orbLabel}>{showBest ? `Best ${active.key} ever` : `${label} rating`}</div>
           </Orb>
@@ -208,6 +219,10 @@ export default function AuraProfile() {
             {streak >= 3 && <span className={s.streakChip}>🔥 {streak} wins in a row</span>}
           </div>
 
+          <div className={s.enter} style={{ "--d": 2 } as CSSProperties}>
+            <PromotionBar rating={active.current} onOpen={() => setRanksOpen(true)} />
+          </div>
+
           {orbHint && <Hint>Tap the orb</Hint>}
         </section>
 
@@ -217,13 +232,34 @@ export default function AuraProfile() {
           </div>
 
           <div className={s.enter} style={{ "--d": 4 } as CSSProperties}>
+            <DiscoveryTiles tiles={tiles} />
+          </div>
+
+          {d?.colors && <div className={s.enter} style={{ "--d": 5 } as CSSProperties}><ColorDuel colors={d.colors} /></div>}
+
+          {(d?.firstMove || d?.openings) && (
+            <div className={s.enter} style={{ "--d": 6 } as CSSProperties}>
+              <OpeningBook firstMove={d.firstMove} openings={d.openings} accent={accent} />
+            </div>
+          )}
+
+          {d?.hours && <div className={s.enter} style={{ "--d": 7 } as CSSProperties}><PlayClock hours={d.hours} totalGames={games.length} /></div>}
+
+          {d && (d.tilt || d.fatigue) && (
+            <div className={s.enter} style={{ "--d": 8 } as CSSProperties}><MindCard tilt={d.tilt} fatigue={d.fatigue} /></div>
+          )}
+
+          <div className={s.enter} style={{ "--d": 9 } as CSSProperties}>
             <Record c={active} />
           </div>
 
           {people.length > 0 && (
-            <section className={`${s.card} ${s.enter}`} style={{ "--d": 5 } as CSSProperties}>
+            <section className={`${s.card} ${s.enter}`} style={{ "--d": 9 } as CSSProperties}>
               <div className={s.cardHead}>
-                <div className={s.cardTitle}>Your people</div>
+                <div>
+                  <div className={s.coord}>♘ · ♞</div>
+                  <div className={s.cardTitle}>Your people</div>
+                </div>
                 <div className={s.cardNote}>Tap one</div>
               </div>
               <div className={s.people}>
@@ -240,12 +276,10 @@ export default function AuraProfile() {
             </section>
           )}
 
-          <Highlights model={model} delay={6} />
-
           <Link
             to={`/profile/${encodeURIComponent(username)}/wrapped`}
             className={`${s.banner} ${s.enter}`}
-            style={{ "--d": 7 } as CSSProperties}
+            style={{ "--d": 10 } as CSSProperties}
             onClick={() => trackWrappedButtonClick(isMobile ? "mobile" : "desktop", username)}
           >
             <div>
@@ -261,6 +295,10 @@ export default function AuraProfile() {
           </footer>
         </div>
       </div>
+
+      <Sheet open={ranksOpen} onClose={() => setRanksOpen(false)} label="Piece ranks">
+        <RanksSheet rating={active.current} />
+      </Sheet>
 
       <Sheet open={!!person} onClose={() => setPerson(null)} label={person ? `You and ${person.name}` : "Opponent"}>
         {person && <PersonSheet person={person} avatar={avatars[person.name]} onOpen={() => navigate(`/profile/${encodeURIComponent(person.name)}`)} />}
@@ -302,52 +340,6 @@ function Record({ c }: { c: ClassReadout }) {
       </div>
       <div className={s.legend}>
         {parts.map((p) => <span key={p.key}><i style={{ background: p.color }} />{fmt(p.n)} {p.word}</span>)}
-      </div>
-    </section>
-  );
-}
-
-/** Swipeable highlight cards. Each one is a single fact with one number. */
-function Highlights({ model, delay }: { model: HudModel; delay: number }) {
-  const items: { icon: string; label: string; value: string; sub?: ReactNode }[] = [];
-  if (model.bestWin) {
-    items.push({
-      icon: "🏆",
-      label: "Best win",
-      value: `Beat a ${fmt(model.bestWin.opponentRating)}`,
-      sub: model.bestWin.gameUrl
-        ? <a href={model.bestWin.gameUrl} target="_blank" rel="noreferrer">{model.bestWin.opponent} · watch it ↗</a>
-        : model.bestWin.opponent,
-    });
-  }
-  if (model.winStreak > 1) items.push({ icon: "🔥", label: "Most wins in a row", value: plural(model.winStreak, "win") });
-  if (model.busiestDay) items.push({ icon: "📅", label: "Most games in one day", value: plural(model.busiestDay.games, "game"), sub: shortDate(model.busiestDay.day) });
-  if (model.child) items.push({ icon: "👶", label: "Never loses to you", value: model.child.opponent, sub: `You won ${model.child.streak} in a row` });
-  if (model.worstLoss) {
-    items.push({
-      icon: "🙈",
-      label: "Toughest loss",
-      value: `Lost to a ${fmt(model.worstLoss.opponentRating)}`,
-      sub: model.worstLoss.opponent,
-    });
-  }
-  items.push({ icon: "♟", label: "Games played", value: fmt(model.totals.games), sub: `${plural(model.totals.playingDays, "day")} of chess` });
-
-  return (
-    <section className={`${s.card} ${s.enter}`} style={{ "--d": delay } as CSSProperties}>
-      <div className={s.cardHead}>
-        <div className={s.cardTitle}>Highlights</div>
-        <div className={s.cardNote}>Swipe →</div>
-      </div>
-      <div className={s.rail}>
-        {items.map((h) => (
-          <div key={h.label} className={s.hl}>
-            <div className={s.hlIcon} aria-hidden="true">{h.icon}</div>
-            <div className={s.hlLabel}>{h.label}</div>
-            <div className={`${s.hlValue} ${s.num}`}>{h.value}</div>
-            {h.sub && <div className={s.hlSub}>{h.sub}</div>}
-          </div>
-        ))}
       </div>
     </section>
   );

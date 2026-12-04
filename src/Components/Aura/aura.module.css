@@ -185,8 +185,8 @@
   justify-content: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 24px rgba(0, 0, 0, 0.5);
 }
-.orbValue { font-size: clamp(52px, 17vw, 76px); font-weight: 750; line-height: 1; }
-.orbLabel { margin-top: 6px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.92); }
+.orbValue { position: relative; font-size: clamp(52px, 17vw, 76px); font-weight: 750; line-height: 1; }
+.orbLabel { position: relative; margin-top: 6px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, 0.92); }
 .orbPressed { transform: translate3d(var(--ox, 0px), var(--oy, 0px), 0) scale(0.96); transition-duration: 0.15s; }
 @keyframes swirl {
   from { transform: rotate(0deg) translateX(8%) rotate(0deg); }
@@ -289,7 +289,7 @@
   position: relative;
   padding: 20px;
   border-radius: 28px;
-  background: var(--glass);
+  background: rgba(14, 14, 19, 0.74);
   border: 1px solid var(--glass-line);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -615,7 +615,192 @@
   100% { transform: translate(110vw, -40px); opacity: 0; }
 }
 
+/* ================= Chess layer ================= */
+
+/* A glowing chessboard floor running to the horizon, under everything. */
+.floor { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; perspective: 520px; }
+.floor i {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  bottom: -30%;
+  height: 120%;
+  transform-origin: 50% 100%;
+  transform: rotateX(64deg);
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent) 1px, transparent 1px) 0 0 / 72px 72px,
+    repeating-conic-gradient(rgba(255, 255, 255, 0.035) 0 25%, transparent 0 50%) 0 0 / 144px 144px;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 75%);
+  mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 75%);
+  animation: floorRun 6s linear infinite;
+  transition: background 1s var(--ease);
+}
+@keyframes floorRun { to { background-position: 0 144px, 0 144px, 0 144px; } }
+
+/* The piece inside the orb */
+.orbPiece {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(48vw, 210px);
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.16);
+  text-shadow: 0 0 40px rgba(255, 255, 255, 0.25);
+  filter: blur(0.5px);
+  animation: pieceBob 6s ease-in-out infinite;
+  pointer-events: none;
+}
+.landingOrb .orbPiece { font-size: min(36vw, 150px); color: rgba(255, 255, 255, 0.55); filter: none; text-shadow: 0 0 30px var(--accent), 0 0 2px #fff; }
+@keyframes pieceBob { 50% { transform: translateY(-4%) rotate(-3deg); } }
+.promote { animation: promote 0.7s var(--ease) both, pieceBob 6s ease-in-out 0.7s infinite; }
+@keyframes promote { 0% { transform: scale(0.4) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } }
+
+/* Promotion bar under the orb */
+.promo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: var(--glass);
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.promo:hover { border-color: rgba(255, 255, 255, 0.18); }
+.promo b { font-size: 22px; line-height: 1; color: var(--text); font-weight: 400; }
+.promoTrack { flex: 1; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.promoFill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 50%, transparent), var(--accent)); box-shadow: 0 0 12px var(--accent); transform-origin: left; animation: grow 1.2s var(--ease) both 0.4s; }
+.promoText { white-space: nowrap; }
+.ranks { display: grid; gap: 4px; margin: 4px 0 20px; }
+.rankRow { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 14px; font-size: 15px; color: var(--muted); }
+.rankRow b { font-size: 28px; width: 32px; text-align: center; font-weight: 400; color: var(--text); }
+.rankRow span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+.rankOn { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+
+/* Section label in board coordinates, e.g. "e4 · Your openings" */
+.coord { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+
+/* Annotation mark (!!, ?!, ...) */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font: 800 13px/1 ui-sans-serif, system-ui, sans-serif;
+  color: #06080c;
+  background: var(--mark);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--mark) 55%, transparent);
+  flex-shrink: 0;
+}
+
+/* White vs Black */
+.duel { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; overflow: hidden; border: 1px solid var(--glass-line); }
+.duelSide { position: relative; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 4px; min-height: 150px; }
+.duelWhite { background: linear-gradient(160deg, #f4f1ea, #cfc8ba); color: #14110c; }
+.duelBlack { background: linear-gradient(160deg, #1d1d24, #0b0b0f); color: var(--text); }
+.duelKing { font-size: 44px; line-height: 1; }
+.duelPct { font-size: 40px; font-weight: 750; line-height: 1; margin-top: auto; }
+.duelSub { font-size: 13px; opacity: 0.7; }
+.duelWin { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 40px color-mix(in srgb, var(--accent) 35%, transparent); }
+.duelCrown { position: absolute; top: 14px; right: 14px; }
+
+/* Mini chessboard */
+.board { display: block; width: 100%; max-width: 280px; margin: 0 auto; aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--glass-line), 0 20px 50px rgba(0, 0, 0, 0.45); }
+.boardArrow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: arrow 0.9s var(--ease) forwards 0.25s; }
+@keyframes arrow { to { stroke-dashoffset: 0; } }
+.boardPiece { animation: landPiece 0.6s var(--ease) both 0.9s; transform-box: fill-box; transform-origin: center; }
+@keyframes landPiece { from { opacity: 0; transform: translateY(-30%) scale(1.3); } }
+.bookRow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--glass-line); font-size: 15px; }
+.bookRow:first-of-type { border-top: 0; }
+.bookName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bookNum { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.bigMove { font-size: 34px; font-weight: 750; letter-spacing: -0.02em; }
+
+/* Chess clock: win rate by hour */
+.clock { display: block; width: 100%; max-width: 300px; margin: 0 auto; touch-action: none; cursor: pointer; }
+.clockSeg { transition: opacity 0.2s, stroke-width 0.2s; }
+.clockCenter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-align: center; }
+.clockBig { font-size: 30px; font-weight: 750; }
+.clockSmall { font-size: 13px; color: var(--muted); }
+.clockLegend { display: flex; justify-content: center; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+
+/* Mind: tilt + fatigue */
+.mind { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mindBox { padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--glass-line); display: flex; flex-direction: column; gap: 10px; }
+.mindHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+.mindBars { display: flex; gap: 10px; }
+.mindBar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
+.mindTrack { width: 100%; height: 60px; display: flex; align-items: flex-end; }
+.mindBar i { width: 100%; border-radius: 8px 8px 4px 4px; background: var(--accent); animation: rise 1s var(--ease) both 0.3s; transform-origin: bottom; }
+.mindBar b { font-size: 15px; color: var(--text); }
+@keyframes rise { from { transform: scaleY(0); } }
+.mindVerdict { font-size: 15px; font-weight: 650; }
+
+/* Discovery tiles: tap to flip */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (min-width: 640px) { .tiles { grid-template-columns: repeat(3, 1fr); } }
+.tile { position: relative; min-height: 148px; border: 0; padding: 0; background: transparent; perspective: 900px; cursor: pointer; text-align: left; display: grid; }
+.tile:hover { border: 0; }
+/* Face and back share one grid cell, so a tile is as tall as its longer side and nothing gets cut off. */
+.tileInner { display: grid; transform-style: preserve-3d; transition: transform 0.6s var(--ease); }
+.tileFlipped .tileInner { transform: rotateY(180deg); }
+.tileFace, .tileBack {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 20px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+.tileFace { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-line); }
+.tileFace::after {
+  position: absolute;
+  right: -14px;
+  bottom: -26px;
+  font-size: 96px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.05);
+  content: var(--ghost);
+}
+.tileBack { transform: rotateY(180deg); background: color-mix(in srgb, var(--accent) 16%, #0d0d12); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-size: 13.5px; line-height: 1.4; color: rgba(255, 255, 255, 0.88); overflow-wrap: anywhere; }
+.tileBack p { margin: 0; }
+.tileBack a { color: var(--accent); font-weight: 650; white-space: nowrap; padding: 6px 0; }
+.tileTop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tileGlyph { font-size: 24px; line-height: 1; }
+.tileLabel { font-size: 13px; color: var(--muted); margin-top: auto; }
+.tileValue { font-size: 24px; font-weight: 750; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tileSub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moreBtn { width: 100%; min-height: 48px; margin-top: 12px; border-radius: 16px; border: 1px solid var(--glass-line); background: var(--glass); font-size: 15px; font-weight: 600; cursor: pointer; }
+.moreBtn:hover { border-color: rgba(255, 255, 255, 0.2); }
+
+/* Loading: a knight touring the board */
+.tour { width: 232px; height: 232px; display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px var(--glass-line), 0 0 60px color-mix(in srgb, var(--accent) 25%, transparent); position: relative; }
+.tourSq { transition: background 0.35s, box-shadow 0.35s; }
+.tourDark { background: rgba(255, 255, 255, 0.05); }
+.tourLight { background: rgba(255, 255, 255, 0.1); }
+.tourOn { background: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: inset 0 0 12px color-mix(in srgb, var(--accent) 80%, #fff 0%); }
+.tourKnight { position: absolute; width: 12.5%; height: 12.5%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; text-shadow: 0 0 12px var(--accent); transition: left 0.35s var(--ease), top 0.35s var(--ease); }
+
 @media (prefers-reduced-motion: reduce) {
-  .aurora span, .orbGlow, .orbBlob, .hint, .hint i, .banner::after, .enter, .chartLine, .barSeg, .knight, .orbFire .orbGlow { animation: none !important; }
+  .aurora span, .orbGlow, .orbBlob, .hint, .hint i, .banner::after, .enter, .chartLine, .barSeg, .knight, .orbFire .orbGlow,
+  .floor i, .orbPiece, .promoFill, .boardArrow, .boardPiece, .mindBar i { animation: none !important; }
+  .boardArrow { stroke-dashoffset: 0; }
+  .tileInner { transition: none; }
   .orb { transform: none !important; }
 }

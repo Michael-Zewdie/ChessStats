@@ -73,6 +73,7 @@ src/
 - **monthlyStatsService.ts**: Rating progression data
 - **FunStats/ services**: Individual statistic calculations (BestWin, Nemesis, Rival, etc.)
 - **WrappedService.ts**: Year-in-review stats for one UTC calendar year, reusing the FunStats services
+- **DiscoveryService.ts**: The "curious" stats on the Aura profile (White vs Black, first move, best/worst opening, how games end, fastest mate, closest call on the clock, tilt after a loss, fading in long sessions, best hour, giant slayer, score vs rating expectation, castling, promotions, en passant, instant rematches). Each stat returns null below its minimum sample size; tests in `__tests__/discoveries.test.ts`
 - **WinChainService.ts**: On-demand beam search for a chain of wins up to a GM (uses `/pub/titled/GM`); result cached in localStorage for 30 days. It reads other players' archives directly and deliberately does not write them to archiveCache, so a search can't evict the user's own cached history
 
 ## Aura design (prototype, not on main)
@@ -80,8 +81,10 @@ src/
 - Default look on this branch: `/` is `Pages/AuraLanding.tsx`, `/profile/:username` is `Pages/AuraProfile.tsx`. The HUD is lazy-loaded at `/profile/:username/hud`, the old dashboard at `/profile/:username/classic`
 - Principles: one idea per screen (the orb is your rating, the rest is a tap away), plain words over jargon, one accent color (follows the time control, gold for GMs), 8px grid, tap targets of 44px or more, everything responds to touch, `prefers-reduced-motion` respected
 - Numbers come from `HudService.build`, so they match the HUD and classic views. "In 30 days" is the change since the last rating at least 30 days before the latest one
-- Components in `Components/Aura/`: `Orb` (leans toward the pointer, tap, long press), `AuraChart` (drag to read, 3M/1Y/All, long ranges thinned to ~80 points, last rating per slice), `AuraLoading` (progress ring from `useLoadProgress`), `parts.tsx` (Segment, Hint, Sheet, Toast), `auraUtils.ts` (`useOnce` one-time hints in localStorage, `burstPieces`, `useKonami`)
-- Easter eggs: typing an opening move (e4, d4, ...) on the landing page gets a reply; leave the landing page idle 12s and a knight hops across; long-press any orb for a burst of pieces; tap the profile orb 7 times quickly or type ↑↑↓↓←→←→BA for Grandmaster (gold) mode; a win streak of 3+ sets the orb on fire
+- Components in `Components/Aura/`: `Orb` (leans toward the pointer, tap, long press), `AuraChart` (drag to read, 3M/1Y/All, long ranges thinned to ~80 points, last rating per slice), `AuraLoading` (knight's tour board that fills as months load, from `useLoadProgress`), `parts.tsx` (Segment, Hint, Sheet, Toast, Backdrop, `Rolling` number that tweens from its last value), `auraUtils.ts` (`useOnce` one-time hints in localStorage, `burstPieces`, `useKonami`)
+- Chess theme: a perspective chessboard floor behind everything; your rating as a piece (`chess.ts` RANKS: Pawn <600, Knight, Bishop, Rook, Queen, King 2200+) shown in the orb with a promotion bar to the next piece; verdicts use move annotations (!!, !, !?, ?!, ?, ??) in game-review colours; card titles carry a board coordinate
+- Discovery cards: `Discoveries.tsx` (flip tiles built by `tiles.ts`; a tile's face and back share one grid cell so it grows to fit the longer side), `ChessCards.tsx` (ColorDuel, OpeningBook with `MiniBoard` drawing your first move, PlayClock with `ClockRing` 24-hour heat ring, MindCard for tilt and fatigue, PromotionBar, RanksSheet)
+- Easter eggs: typing an opening move (e4, d4, ...) on the landing page gets a reply, as do "en passant" ("Holy hell."), "bongcloud", "Ke2", "Qh5" and "resign"; leave the landing page idle 12s and a knight hops across; long-press any orb for a burst of pieces; tap the profile orb 7 times quickly or type ↑↑↓↓←→←→BA for Grandmaster (gold) mode; a win streak of 3+ sets the orb on fire
 - `:global(#root):has(.aura)` switches #root to `overflow-x: clip`, because `hidden` makes #root a scroll box and breaks the sticky desktop hero
 
 ## HUD dashboard (branch claude/hud-dashboard)
@@ -131,6 +134,8 @@ Uses Chess.com Public API endpoints:
 
 ## Data accuracy rules
 
+- Move facts (`moves`, `first`, `castle`, `promos`, `underpromos`, `enPassant`, `clock`) come from `utils/pgnFeatures.ts`, a token scan of the PGN without replaying the game. It was checked against a full chess.js replay on 56k real games with no mismatches. En passant is a pawn capture onto rank 6/3 right after the opponent's pawn moved two squares to the adjacent file. Games from a custom position (`[SetUp "1"]`) only get `moves` and `clock`. Daily games get no `clock`
+- `opening` is the family name read from the game's `eco` URL (`openingName`); `openingFamily` trims a variation down to its family
 - Aborted games (both results `aborted`) are dropped in `GameService.toChessGames`; Chess.com doesn't count them, and counting them as draws broke streaks
 - Usernames are trimmed and lowercased before any request (`GameService.normalize`): Chess.com rejects trailing spaces (410) and redirects capitals
 - Dates in `ChessGame` are UTC ISO strings. Group by UTC for calendar-year stats (Wrapped) and charts (`getUTC*`); format "YYYY-MM-DD" keys without re-parsing them as UTC midnight, which shows the previous day in the Americas
@@ -140,7 +145,7 @@ Uses Chess.com Public API endpoints:
 
 - Fetch data in hooks via the services, never with raw `fetch`, so requests stay shared and rate-limit safe
 - Dashboard fetches games once and passes them down as props; don't call `useChessGames` again in children
-- Bump `SCHEMA_VERSION` in archiveCache.ts whenever `ChessGame` or the raw-game mapping changes
+- Bump `SCHEMA_VERSION` in archiveCache.ts whenever `ChessGame` or the raw-game mapping changes (currently 3: colour, opening and move facts)
 
 - Large game archives (10,000+ games) may cause slower loading
 - Rate limiting considerations for high-volume users

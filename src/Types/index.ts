@@ -19,6 +19,8 @@ export interface ChessComGameRaw {
   pgn?: string;
   url?: string;
   fen?: string;
+  /** Chess.com opening page, e.g. https://www.chess.com/openings/Italian-Game-... */
+  eco?: string;
 }
 
 export interface RawChessProfile {
@@ -55,6 +57,19 @@ export interface ChessGame {
   gameUrl?: string;
   /** How it ended for the side that didn't win: resigned, timeout, checkmated, abandoned, agreed, repetition... */
   endReason?: string;
+  /** The side the user played. */
+  color?: 'white' | 'black';
+  /** Opening name from Chess.com, e.g. "Sicilian Defense Najdorf Variation". */
+  opening?: string;
+  /** Facts read from the moves, from the user's side (see readPgnFeatures). */
+  moves?: number;
+  first?: string;
+  castle?: 'K' | 'Q';
+  promos?: number;
+  underpromos?: number;
+  enPassant?: number;
+  /** Seconds left on the user's clock after their last move. */
+  clock?: number;
 }
 
 export interface ChessProfile {

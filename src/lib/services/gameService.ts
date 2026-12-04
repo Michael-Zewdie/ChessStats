@@ -1,8 +1,14 @@
 import type { ChessGame, ChessComGameRaw } from '../../Types/index';
 import { CHESS_COM_API, fetchWithRetry, getJson, mapWithConcurrency } from '../api/chessComApi';
 import { isArchiveFinal, readCachedMonths, writeCachedMonths, type CachedMonths } from '../cache/archiveCache';
+import { openingName, readPgnFeatures } from '../utils/pgnFeatures';
 
 const MAX_PARALLEL_MONTH_REQUESTS = 8;
+
+/** The same object without its undefined fields, so cached games stay small. */
+function optional<T extends object>(fields: T): Partial<T> {
+  return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
 const RESULT_TTL_MS = 5 * 60 * 1000;
 
 /** Download progress for one player, broadcast on GameService.progress as a "progress" CustomEvent. */
@@ -103,6 +109,9 @@ export class GameService {
         time_class: game.time_class,
         gameUrl: game.url,
         endReason: result === 'win' ? oppResult : userResult,
+        color: userColor,
+        ...optional({ opening: openingName(game.eco) }),
+        ...optional({ ...readPgnFeatures(game.pgn, youAreWhite), ...(game.time_class === 'daily' ? { clock: undefined } : {}) }),
       });
     }
     return games;

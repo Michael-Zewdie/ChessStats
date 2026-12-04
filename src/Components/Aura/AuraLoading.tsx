@@ -1,34 +1,38 @@
 import type { LoadProgress } from "../../lib/services/gameService";
-import { Orb } from "./Orb";
+import { KNIGHT_TOUR } from "./chess";
 import s from "./aura.module.css";
 
-const R = 104;
-const C = 2 * Math.PI * R;
-
-/** The orb with a ring that fills as months of games arrive. Says plainly what's happening. */
+/**
+ * Loading screen: a knight tours the board, lighting one square per step as months of games arrive.
+ * Says plainly what's happening underneath.
+ */
 export function AuraLoading({ progress }: { progress: LoadProgress | null }) {
   const total = progress?.total ?? 0;
   const done = progress?.done ?? 0;
-  const share = total ? done / total : 0.04;
   const allCached = total > 0 && progress?.cached === total;
+  const lit = total ? Math.max(1, Math.round((done / total) * 64)) : 1;
+  const at = KNIGHT_TOUR[lit - 1];
+  const onSquare = new Set(KNIGHT_TOUR.slice(0, lit));
+
+  const squares = [];
+  for (let row = 7; row >= 0; row--) {
+    for (let file = 0; file < 8; file++) {
+      const i = row * 8 + file;
+      const light = (file + row) % 2 === 1;
+      squares.push(<div key={i} className={`${s.tourSq} ${light ? s.tourLight : s.tourDark} ${onSquare.has(i) ? s.tourOn : ""}`} />);
+    }
+  }
 
   return (
     <div className={s.loading} aria-live="polite">
-      <div style={{ position: "relative", display: "grid", placeItems: "center" }}>
-        <svg className={s.ring} viewBox="0 0 220 220" aria-hidden="true" style={{ position: "absolute" }}>
-          <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
-          <circle
-            cx="110" cy="110" r={R} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={C * (1 - share)} transform="rotate(-90 110 110)"
-            style={{ transition: "stroke-dashoffset 0.5s cubic-bezier(0.2,0.8,0.2,1)", filter: "drop-shadow(0 0 8px var(--accent))" }}
-          />
-        </svg>
-        <Orb className={s.landingOrb} />
+      <div className={s.tour} aria-hidden="true">
+        {squares}
+        <span className={s.tourKnight} style={{ left: `${(at % 8) * 12.5}%`, top: `${(7 - Math.floor(at / 8)) * 12.5}%` }}>♞</span>
       </div>
       <div>
-        <div className={s.loadingText}>{total ? "Reading your games…" : "Finding you on Chess.com…"}</div>
+        <div className={s.loadingText}>{total ? "Setting up the board…" : "Finding you on Chess.com…"}</div>
         <div className={`${s.loadingSub} ${s.num}`}>
-          {total ? (allCached ? "Saved from last time" : `${done} of ${total} months`) : "One moment"}
+          {total ? (allCached ? "Saved from last time" : `${done} of ${total} months of games`) : "One moment"}
         </div>
       </div>
     </div>

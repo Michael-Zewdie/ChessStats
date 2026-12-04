@@ -4,12 +4,15 @@ import { checkUsername } from "../lib/utils/isValidUsername";
 import { useAnalytics } from "../hooks/useAnalytics";
 import { Orb } from "../Components/Aura/Orb";
 import { burstPieces } from "../Components/Aura/auraUtils";
+import { Backdrop } from "../Components/Aura/parts";
+import { RANKS } from "../Components/Aura/chess";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import s from "../Components/Aura/aura.module.css";
 
 const RECENT_KEY = "chessstats:recent";
 const TRY = ["hikaru", "magnuscarlsen"];
 
-// Typing an opening move gets an answer instead of an error.
+// Typing a move (or a chess meme) gets an answer instead of an error.
 const REPLIES: Record<string, string> = {
   e4: "e5. Your move.",
   d4: "d5. Classic.",
@@ -17,6 +20,13 @@ const REPLIES: Record<string, string> = {
   c4: "e5. The English, nice.",
   f4: "e5. Bold.",
   g4: "e5. Brave of you.",
+  ke2: "The Bongcloud. Respect.",
+  bongcloud: "Ke2. Respect.",
+  qh5: "Nc6. Not falling for that.",
+  "en passant": "Holy hell.",
+  "google en passant": "Holy hell.",
+  "holy hell": "New response just dropped.",
+  resign: "Never resign.",
 };
 
 function readRecent(): string[] {
@@ -46,7 +56,16 @@ export default function AuraLanding() {
   const [reply, setReply] = useState<string | null>(null);
   const [knight, setKnight] = useState(0);
   const [recent] = useState(readRecent);
+  const [piece, setPiece] = useState(0);
+  const reducedMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // The piece in the orb keeps promoting: pawn, knight, bishop, rook, queen, king, and round again.
+  useEffect(() => {
+    if (reducedMotion) return;
+    const id = setInterval(() => setPiece((p) => (p + 1) % RANKS.length), 1800);
+    return () => clearInterval(id);
+  }, [reducedMotion]);
 
   useEffect(() => {
     document.title = "ChessStats";
@@ -108,18 +127,20 @@ export default function AuraLanding() {
 
   return (
     <div className={s.aura}>
-      <div className={s.aurora} aria-hidden="true"><span /><span /><span /></div>
+      <Backdrop />
       <main className={s.landing}>
         <Orb
           className={`${s.landingOrb} ${s.enter}`}
           label="Orb"
           onTap={() => inputRef.current?.focus()}
           onLongPress={(x, y) => burstPieces(x, y)}
-        />
+        >
+          <div key={piece} className={`${s.orbPiece} ${s.promote}`} aria-hidden="true">{RANKS[piece].glyph}</div>
+        </Orb>
         <h1 className={`${s.headline} ${s.enter}`} style={{ "--d": 1 } as CSSProperties}>
           Your chess,<br />decoded.
         </h1>
-        <p className={`${s.lede} ${s.enter}`} style={{ "--d": 1 } as CSSProperties}>Rating, rivals, best wins. Free.</p>
+        <p className={`${s.lede} ${s.enter}`} style={{ "--d": 1 } as CSSProperties}>Rating, rivals and hidden stats. Free.</p>
 
         <form role="search" className={`${s.search} ${s.enter}`} style={{ "--d": 2 } as CSSProperties} onSubmit={onSubmit} aria-busy={busy}>
           <input

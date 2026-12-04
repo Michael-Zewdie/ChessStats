@@ -1,5 +1,33 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 import s from "./aura.module.css";
+
+/** A number that rolls from what it showed last to its new value (from 0 the first time). */
+export function Rolling({ value, duration = 900 }: { value: number; duration?: number }) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(reduced ? value : 0);
+  const last = useRef(shown);
+  useEffect(() => {
+    if (reduced) {
+      last.current = value;
+      setShown(value);
+      return;
+    }
+    const from = last.current;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const v = Math.round(from + (value - from) * (1 - Math.pow(1 - t, 4)));
+      last.current = v;
+      setShown(v);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value, duration, reduced]);
+  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{shown.toLocaleString("en-US")}</span>;
+}
 
 /** Segmented control with a glowing thumb that slides to the chosen option. */
 export function Segment<T extends string>({ options, value, onChange, small = false, label }: {
@@ -56,6 +84,16 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
         <div className={s.grabber} aria-hidden="true" />
         {children}
       </div>
+    </>
+  );
+}
+
+/** The page background: aurora glow over a chessboard floor running to the horizon. */
+export function Backdrop() {
+  return (
+    <>
+      <div className={s.floor} aria-hidden="true"><i /></div>
+      <div className={s.aurora} aria-hidden="true"><span /><span /><span /></div>
     </>
   );
 }
